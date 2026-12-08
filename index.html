@@ -83,8 +83,19 @@
     @keyframes spin {
       to { transform: rotate(360deg); }
     }
+    @keyframes scanLine {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(138px); }
+    }
+    @keyframes nfcPulse {
+      0% { transform: scale(0.85); opacity: 0.8; }
+      100% { transform: scale(1.65); opacity: 0; }
+    }
     .anim-slide { animation: slideUp 0.22s ease-out; }
     .anim-pop { animation: popIn 0.2s ease-out; }
+    .scan-bar { animation: scanLine 2.1s ease-in-out infinite; }
+    .nfc-ring { animation: nfcPulse 1.6s ease-out infinite; }
+    .nfc-ring-2 { animation: nfcPulse 1.6s ease-out 0.55s infinite; }
     .spinner {
       width: 36px; height: 36px;
       border: 3px solid var(--border);
@@ -138,28 +149,42 @@
       last4: '5642',
       expiry: '12/30',
       cvv: '741',
-      pin: '4829',
       pickupBarcode: 'YD-PVZ-390514'
     };
 
+    const WEAK_PINS = new Set(['0000','1111','2222','3333','4444','5555','6666','7777','8888','9999','1234','4321','2580']);
+
     function initialState() {
       return {
-        screen: 'home',
-        orderStatus: 'none',
+        platform: 'android', // 'android' | 'ios' (NFC only on Android)
+        screen: 'home', // home | order | tracking | activate_card | activate_set_pin | activate_doc | activate_sms | activating | success | card_detail
+        orderStatus: 'none', // none | preparing | in_pvz | cancelled | active
         selectedPvzId: 'pvz-1',
         orderId: null,
-        sheet: null,
+        sheet: null, // null | 'cancel' | 'declaration' | 'envelope_hint' | 'camera_scan' | 'nfc_scan'
         push: null,
         toast: null,
+
+        // Step 1: Card Number
         inputPan: '',
-        inputPin: '',
-        showPin: false,
+        panMethod: null, // 'manual' | 'camera' | 'nfc'
         inputError: null,
+
+        // Step 2: Client sets their own PIN
+        pinStage: 'create', // 'create' | 'confirm'
+        newPin: '',
+        confirmPin: '',
+        finalPin: null,
+        pinError: null,
+
+        // Step 3 & 4: Doc & SMS
         agreed: true,
         smsCode: null,
         inputSms: '',
         smsError: null,
         signedDoc: null,
+
+        // Account & ops
         balance: 148520,
         showRequisites: false,
         history: [
@@ -178,6 +203,12 @@
       render();
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { state.toast = null; render(); }, 2400);
+    }
+
+    function setPlatform(p) {
+      state.platform = p;
+      if (p === 'ios' && state.sheet === 'nfc_scan') state.sheet = null;
+      render();
     }
 
     function formatRub(n) {
@@ -287,26 +318,105 @@
       return val.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
     }
 
-    function autofillEnvelope() {
+    function fillCardFromMethod(method) {
       state.inputPan = CARD.pan;
-      state.inputPin = CARD.pin;
+      state.panMethod = method;
       state.inputError = null;
       state.sheet = null;
-      render();
+      if (method === 'camera') showToast('Номер карты распознан камерой');
+      else if (method === 'nfc') showToast('Карта считана по NFC');
+      else render();
     }
 
-    function submitCardCheck() {
+    function submitCardNumber() {
       const pan = state.inputPan.replace(/\s+/g, '');
-      const pin = state.inputPin.trim();
-      if (pan.length < 16) { state.inputError = 'Введите 16 цифр номера карты'; render(); return; }
-      if (pin.length < 4) { state.inputError = 'Введите 4 цифры PIN-кода из конверта'; render(); return; }
-      if (pan !== CARD.panClean || pin !== CARD.pin) {
-        state.inputError = 'Неверный номер карты или PIN-код. Проверьте данные в конверте.';
+      if (pan.length < 16) {
+        state.inputError = 'Введите 16 цифр номера карты, отсканируйте камерой или приложите по NFC';
+        render();
+        return;
+      }
+      if (pan !== CARD.panClean) {
+        state.inputError = 'Карта с таким номером не найдена. Проверьте номер на лицевой стороне карты.';
         render();
         return;
       }
       state.inputError = null;
-      state.screen = 'activate_doc';
+      state.pinStage = 'create';
+      state.newPin = '';
+      state.confirmPin = '';
+      state.pinError = null;
+      state.screen = 'activate_set_pin';
+      render();
+    }
+
+    // =========================================================================
+    // CLIENT SELF-SET PIN LOGIC
+    // =========================================================================
+    function pinKeyPress(digit) {
+      state.pinError = null;
+      if (state.pinStage === 'create') {
+        if (state.newPin.length >= 4) return;
+        state.newPin += String(digit);
+        if (state.newPin.length === 4) {
+          if (WEAK_PINS.has(state.newPin)) {
+            state.pinError = 'Слишком простой PIN-код. Придумайте более надежную комбинацию.';
+            state.newPin = '';
+            render();
+            return;
+          }
+          render();
+          setTimeout(() => {
+            if (state.screen === 'activate_set_pin' && state.pinStage === 'create' && state.newPin.length === 4) {
+              state.pinStage = 'confirm';
+              render();
+            }
+          }, 220);
+          return;
+        }
+      } else {
+        if (state.confirmPin.length >= 4) return;
+        state.confirmPin += String(digit);
+        if (state.confirmPin.length === 4) {
+          if (state.confirmPin !== state.newPin) {
+            state.pinError = 'PIN-коды не совпадают. Повторите ввод.';
+            state.confirmPin = '';
+            render();
+            return;
+          }
+          state.finalPin = state.newPin;
+          render();
+          setTimeout(() => {
+            if (state.screen === 'activate_set_pin' && state.finalPin) {
+              state.screen = 'activate_doc';
+              render();
+            }
+          }, 240);
+          return;
+        }
+      }
+      render();
+    }
+
+    function pinBackspace() {
+      state.pinError = null;
+      if (state.pinStage === 'create') {
+        state.newPin = state.newPin.slice(0, -1);
+      } else {
+        if (state.confirmPin.length > 0) {
+          state.confirmPin = state.confirmPin.slice(0, -1);
+        } else {
+          state.pinStage = 'create';
+          state.newPin = state.newPin.slice(0, -1);
+        }
+      }
+      render();
+    }
+
+    function resetPinStep() {
+      state.pinStage = 'create';
+      state.newPin = '';
+      state.confirmPin = '';
+      state.pinError = null;
       render();
     }
 
@@ -357,8 +467,16 @@
       showToast(`Оплачено ${formatRub(amount)} по карте ••${CARD.last4}`);
     }
 
-    function resetAll() { state = initialState(); render(); }
+    function resetAll() {
+      const keepPlatform = state.platform;
+      state = initialState();
+      state.platform = keepPlatform;
+      render();
+    }
 
+    // =========================================================================
+    // SCREENS
+    // =========================================================================
     function renderHomeScreen() {
       return `
         <div class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-20 space-y-4 anim-slide">
@@ -530,7 +648,7 @@
             </div>
 
             <div class="p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] leading-relaxed">
-              Подписывать заявление сейчас не нужно — вы подпишете его SMS-кодом при активации карты после получения в ПВЗ.
+              Подписывать заявление сейчас не нужно — вы зададите PIN-код и подпишете заявление SMS-кодом при активации карты после получения в ПВЗ.
             </div>
           </div>
 
@@ -633,6 +751,7 @@
     }
 
     function renderActivateCardScreen() {
+      const isAndroid = state.platform === 'android';
       return `
         <div class="flex-1 flex flex-col overflow-hidden anim-slide">
           <div class="px-4 py-3 flex items-center justify-between border-b border-[var(--border)] shrink-0">
@@ -640,62 +759,83 @@
               <button onclick="go('tracking')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
               <div class="text-sm font-semibold">Активация карты</div>
             </div>
-            <span class="text-xs text-[var(--muted-foreground)]">Шаг 1 из 3</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Шаг 1 из 4</span>
           </div>
 
           <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
             <div class="space-y-1">
-              <div class="text-base font-bold">Введите данные из конверта</div>
+              <div class="text-base font-bold">Укажите номер карты</div>
               <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                Вскройте конверт, полученный в ПВЗ, и укажите номер карты и PIN-код.
+                Введите номер вручную, отсканируйте камерой${isAndroid ? ' или приложите карту к телефону по NFC' : ''}.
               </div>
             </div>
 
-            <div class="space-y-3">
-              <div>
-                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Номер карты</label>
+            <!-- Manual Input -->
+            <div class="space-y-2">
+              <label class="block text-xs font-medium text-[var(--muted-foreground)]">Номер карты</label>
+              <div class="relative">
                 <input
                   type="text"
                   inputmode="numeric"
                   maxlength="19"
                   value="${esc(state.inputPan)}"
-                  oninput="state.inputPan = formatPan(this.value); this.value = state.inputPan;"
+                  oninput="state.inputPan = formatPan(this.value); state.panMethod = 'manual'; this.value = state.inputPan;"
                   placeholder="0000 0000 0000 0000"
-                  class="w-full px-3.5 py-3 rounded-2xl border border-[var(--border)] bg-[var(--content)] text-base font-mono tracking-wider focus:outline-none focus:border-[var(--primary)]"
+                  class="w-full pl-3.5 pr-11 py-3.5 rounded-2xl border border-[var(--border)] bg-[var(--content)] text-base font-mono tracking-wider focus:outline-none focus:border-[var(--primary)]"
                 />
+                <button onclick="openSheet('camera_scan')" title="Сканировать камерой" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center text-sm cursor-pointer hover:border-[var(--primary)]">
+                  📷
+                </button>
               </div>
-
-              <div>
-                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">PIN-код из конверта</label>
-                <div class="relative">
-                  <input
-                    type="${state.showPin ? 'text' : 'password'}"
-                    inputmode="numeric"
-                    maxlength="4"
-                    value="${esc(state.inputPin)}"
-                    oninput="state.inputPin = this.value.replace(/\\D/g,'').slice(0,4); this.value = state.inputPin;"
-                    placeholder="••••"
-                    class="w-full px-3.5 py-3 rounded-2xl border border-[var(--border)] bg-[var(--content)] text-base font-mono tracking-[0.4em] focus:outline-none focus:border-[var(--primary)]"
-                  />
-                  <button onclick="state.showPin=!state.showPin; render();" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] cursor-pointer px-1">
-                    ${state.showPin ? 'Скрыть' : 'Показать'}
-                  </button>
-                </div>
-              </div>
-
-              ${state.inputError ? `
-                <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-[var(--error)]">
-                  ${esc(state.inputError)}
+              ${state.inputPan === CARD.pan && state.panMethod ? `
+                <div class="text-xs text-[var(--success)] font-medium">
+                  ✓ ${state.panMethod === 'nfc' ? 'Считано через NFC (Android)' : state.panMethod === 'camera' ? 'Отсканировано камерой' : 'Номер карты введен'}
                 </div>
               ` : ''}
             </div>
 
-            <button onclick="openSheet('envelope_hint')" class="w-full p-3 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left flex items-center justify-between gap-2 cursor-pointer transition">
+            <!-- Fast Input Methods: Camera & NFC (Android only) -->
+            <div class="space-y-2">
+              <div class="text-xs font-medium text-[var(--muted-foreground)]">Быстрый ввод</div>
+              <div class="grid ${isAndroid ? 'grid-cols-2' : 'grid-cols-1'} gap-2.5">
+                <button onclick="openSheet('camera_scan')" class="p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer text-left space-y-1.5">
+                  <div class="w-9 h-9 rounded-xl bg-[var(--card)] border border-[var(--border)] flex items-center justify-center text-base">📷</div>
+                  <div class="text-xs font-semibold">Сканировать камерой</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Наведите на карту</div>
+                </button>
+
+                ${isAndroid ? `
+                  <button onclick="openSheet('nfc_scan')" class="p-3.5 rounded-2xl border border-[var(--primary)]/50 bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer text-left space-y-1.5">
+                    <div class="flex items-center justify-between">
+                      <div class="w-9 h-9 rounded-xl bg-[var(--primary)]/15 text-[var(--primary)] flex items-center justify-center text-base font-bold">📶</div>
+                      <span class="px-1.5 py-0.5 rounded bg-[var(--primary)]/15 text-[var(--primary)] text-[10px] font-semibold">Android</span>
+                    </div>
+                    <div class="text-xs font-semibold">Считать по NFC</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Приложите к спинке</div>
+                  </button>
+                ` : ''}
+              </div>
+
+              ${!isAndroid ? `
+                <div class="p-2.5 rounded-xl bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--muted-foreground)]">
+                  На iOS доступно сканирование камерой и ручной ввод (NFC-чтение номера карты доступно только на Android).
+                </div>
+              ` : ''}
+            </div>
+
+            ${state.inputError ? `
+              <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-[var(--error)]">
+                ${esc(state.inputError)}
+              </div>
+            ` : ''}
+
+            <!-- Demo card peek -->
+            <button onclick="openSheet('envelope_hint')" class="w-full p-3 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-left flex items-center justify-between gap-2 cursor-pointer transition">
               <div class="flex items-center gap-2.5">
-                <span class="text-lg">✉️</span>
+                <span class="text-base">✉️</span>
                 <div>
-                  <div class="text-xs font-semibold">Посмотреть карту в конверте</div>
-                  <div class="text-xs text-[var(--muted-foreground)]">Подставить номер и PIN для теста</div>
+                  <div class="text-xs font-semibold">Посмотреть карту из конверта</div>
+                  <div class="text-xs text-[var(--muted-foreground)] font-mono">${CARD.pan}</div>
                 </div>
               </div>
               <span class="text-xs text-[var(--primary)] font-semibold">Открыть</span>
@@ -703,9 +843,79 @@
           </div>
 
           <div class="p-4 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
-            <button onclick="submitCardCheck()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
+            <button onclick="submitCardNumber()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
               Продолжить
             </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSetPinScreen() {
+      const isCreate = state.pinStage === 'create';
+      const currentVal = isCreate ? state.newPin : state.confirmPin;
+      const keys = ['1','2','3','4','5','6','7','8','9'];
+
+      return `
+        <div class="flex-1 flex flex-col overflow-hidden anim-slide">
+          <div class="px-4 py-3 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+            <div class="flex items-center gap-3">
+              <button onclick="${isCreate ? "go('activate_card')" : "resetPinStep()"}" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+              <div class="text-sm font-semibold">PIN-код карты</div>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)]">Шаг 2 из 4</span>
+          </div>
+
+          <div class="flex-1 flex flex-col justify-between px-5 py-6">
+            <div class="text-center space-y-3">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--content)] border border-[var(--border)] text-xs font-mono text-[var(--muted-foreground)]">
+                МИР •••• ${CARD.last4}
+              </div>
+              <div class="space-y-1">
+                <div class="text-lg font-bold">${isCreate ? 'Придумайте PIN-код' : 'Повторите PIN-код'}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">
+                  ${isCreate ? 'Задайте 4 цифры для оплаты и снятия наличных' : 'Введите те же 4 цифры еще раз для подтверждения'}
+                </div>
+              </div>
+
+              <!-- 4 PIN Dots -->
+              <div class="flex items-center justify-center gap-4 pt-4 pb-2">
+                ${[0,1,2,3].map(i => {
+                  const filled = i < currentVal.length;
+                  return `
+                    <div class="w-4 h-4 rounded-full transition-all duration-150 ${
+                      filled ? 'bg-[var(--primary)] scale-110' : 'bg-[var(--content)] border-2 border-[var(--border)]'
+                    }"></div>
+                  `;
+                }).join('')}
+              </div>
+
+              ${state.pinError ? `
+                <div class="text-xs text-[var(--error)] font-medium px-2 anim-pop">${esc(state.pinError)}</div>
+              ` : `
+                <div class="text-xs text-[var(--muted-foreground)] h-4">
+                  ${isCreate ? 'Не используйте 0000 или 1234' : 'Шаг подтверждения'}
+                </div>
+              `}
+            </div>
+
+            <!-- Native Banking Numpad -->
+            <div class="grid grid-cols-3 gap-3 max-w-[276px] mx-auto w-full pb-2">
+              ${keys.map(k => `
+                <button onclick="pinKeyPress('${k}')" class="h-14 rounded-2xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] active:scale-95 text-xl font-semibold transition cursor-pointer">
+                  ${k}
+                </button>
+              `).join('')}
+              <button onclick="resetPinStep()" class="h-14 rounded-2xl text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+                Сброс
+              </button>
+              <button onclick="pinKeyPress('0')" class="h-14 rounded-2xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] active:scale-95 text-xl font-semibold transition cursor-pointer">
+                0
+              </button>
+              <button onclick="pinBackspace()" class="h-14 rounded-2xl bg-[var(--content)] border border-[var(--border)] active:scale-95 text-lg font-semibold transition cursor-pointer">
+                ⌫
+              </button>
+            </div>
           </div>
         </div>
       `;
@@ -716,17 +926,17 @@
         <div class="flex-1 flex flex-col overflow-hidden anim-slide">
           <div class="px-4 py-3 flex items-center justify-between border-b border-[var(--border)] shrink-0">
             <div class="flex items-center gap-3">
-              <button onclick="go('activate_card')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+              <button onclick="resetPinStep(); go('activate_set_pin');" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
               <div class="text-sm font-semibold">Подтверждение</div>
             </div>
-            <span class="text-xs text-[var(--muted-foreground)]">Шаг 2 из 3</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Шаг 3 из 4</span>
           </div>
 
           <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
             <div class="space-y-1">
               <div class="text-base font-bold">Подпишите заявление</div>
               <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                Карта проверена. Ознакомьтесь с заявлением и подпишите его SMS-кодом для привязки к счету и активации.
+                Ознакомьтесь с заявлением и подпишите его SMS-кодом — после этого карта привяжется к счету и станет активной.
               </div>
             </div>
 
@@ -738,6 +948,10 @@
               <div class="flex justify-between">
                 <span class="text-[var(--muted-foreground)]">Счет договора</span>
                 <span class="font-mono font-semibold">${CLIENT.accountShort}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">PIN-код</span>
+                <span class="font-semibold text-[var(--success)]">✓ Задан вами</span>
               </div>
               <div class="flex justify-between">
                 <span class="text-[var(--muted-foreground)]">Обслуживание</span>
@@ -784,7 +998,7 @@
               <button onclick="go('activate_doc')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
               <div class="text-sm font-semibold">Код из SMS</div>
             </div>
-            <span class="text-xs text-[var(--muted-foreground)]">Шаг 3 из 3</span>
+            <span class="text-xs text-[var(--muted-foreground)]">Шаг 4 из 4</span>
           </div>
 
           <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-6 space-y-5">
@@ -840,7 +1054,7 @@
           <div class="spinner"></div>
           <div class="space-y-1">
             <div class="text-sm font-semibold">Активируем карту…</div>
-            <div class="text-xs text-[var(--muted-foreground)]">Подписываем заявление и привязываем к счету ${CLIENT.accountShort}</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Устанавливаем ваш PIN-код, подписываем заявление и привязываем карту к счету ${CLIENT.accountShort}</div>
           </div>
         </div>
       `;
@@ -855,7 +1069,7 @@
             <div class="space-y-1.5">
               <div class="text-lg font-bold">Карта активирована!</div>
               <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                Дополнительная карта <strong class="font-mono text-[var(--foreground)]">•••• ${CARD.last4}</strong> привязана к счету ${CLIENT.accountShort} и готова к оплате покупок.
+                Дополнительная карта <strong class="font-mono text-[var(--foreground)]">•••• ${CARD.last4}</strong> привязана к счету ${CLIENT.accountShort}, ваш PIN-код установлен. Можно оплачивать покупки.
               </div>
             </div>
 
@@ -959,10 +1173,74 @@
       `;
     }
 
+    // =========================================================================
+    // OVERLAYS / BOTTOM SHEETS (CAMERA, NFC, ENVELOPE, DECLARATION, CANCEL)
+    // =========================================================================
     function renderSheet() {
       if (!state.sheet) return '';
+
+      // Full-screen Camera Scanner Overlay inside phone
+      if (state.sheet === 'camera_scan') {
+        return `
+          <div class="absolute inset-0 bg-slate-950/95 text-white z-40 flex flex-col justify-between p-5 anim-pop">
+            <div class="flex items-center justify-between pt-6">
+              <button onclick="closeSheet()" class="px-3 py-1.5 rounded-full bg-white/15 text-xs font-medium cursor-pointer">Отмена</button>
+              <span class="text-xs font-semibold">Сканер карты</span>
+              <span class="w-14"></span>
+            </div>
+
+            <div class="space-y-4">
+              <div class="text-center text-xs text-slate-300">Поместите лицевую сторону карты в рамку</div>
+              <div class="relative mx-auto w-full max-w-[310px] h-44 rounded-2xl border-2 border-emerald-400/90 bg-slate-900/70 overflow-hidden flex flex-col justify-between p-4">
+                <div class="scan-bar absolute inset-x-2 top-3 h-0.5 bg-emerald-400 shadow-[0_0_12px_#34d399]"></div>
+                <div class="flex justify-between text-xs text-slate-400">
+                  <span>Доп. карта</span>
+                  <span>МИР</span>
+                </div>
+                <div class="font-mono text-base tracking-widest text-slate-200/80 text-center">${CARD.pan}</div>
+                <div class="text-xs text-slate-400 text-right">${CARD.expiry}</div>
+              </div>
+            </div>
+
+            <div class="pb-4 space-y-2">
+              <button onclick="fillCardFromMethod('camera')" class="w-full py-3 rounded-2xl bg-emerald-500 text-slate-950 text-sm font-bold cursor-pointer hover:opacity-95 transition">
+                Распознать номер карты
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
       let inner = '';
-      if (state.sheet === 'cancel') {
+      if (state.sheet === 'nfc_scan') {
+        inner = `
+          <div class="space-y-4 text-center py-2">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded-full bg-[var(--primary)]/15 text-[var(--primary)] text-xs font-semibold">Android NFC</span>
+              <button onclick="closeSheet()" class="text-xs text-[var(--muted-foreground)] cursor-pointer">Закрыть</button>
+            </div>
+
+            <div class="relative w-24 h-24 mx-auto flex items-center justify-center my-2">
+              <div class="nfc-ring absolute inset-0 rounded-full border-2 border-[var(--primary)]"></div>
+              <div class="nfc-ring-2 absolute inset-0 rounded-full border-2 border-[var(--primary)]"></div>
+              <div class="w-16 h-16 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-2xl shadow-lg">
+                📶
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-base font-bold">Приложите карту к телефону</div>
+              <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Поднесите карту к задней панели Android-смартфона и удерживайте 1–2 секунды для считывания номера.
+              </div>
+            </div>
+
+            <button onclick="fillCardFromMethod('nfc')" class="w-full py-3 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-sm font-semibold cursor-pointer hover:opacity-90 transition">
+              Приложить карту (считать по NFC)
+            </button>
+          </div>
+        `;
+      } else if (state.sheet === 'cancel') {
         inner = `
           <div class="space-y-3">
             <div class="text-base font-bold">Отменить заявку?</div>
@@ -979,23 +1257,22 @@
         inner = `
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <div class="text-sm font-bold">Содержимое конверта из ПВЗ</div>
+              <div class="text-sm font-bold">Карта из конверта ПВЗ</div>
               <button onclick="closeSheet()" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
             </div>
-            <div class="card-pending rounded-2xl p-3.5 space-y-3">
+            <div class="card-pending rounded-2xl p-4 space-y-4">
               <div class="flex justify-between text-xs opacity-80">
                 <span>Дополнительная карта</span>
                 <span>МИР</span>
               </div>
-              <div class="font-mono text-sm font-semibold tracking-wider">${CARD.pan}</div>
+              <div class="font-mono text-base font-semibold tracking-wider">${CARD.pan}</div>
               <div class="text-xs opacity-75">Срок действия: ${CARD.expiry}</div>
             </div>
-            <div class="p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-between text-xs">
-              <span class="text-[var(--muted-foreground)]">PIN-код из конверта:</span>
-              <span class="font-mono text-base font-bold tracking-widest">${CARD.pin}</span>
+            <div class="text-xs text-[var(--muted-foreground)]">
+              PIN-кода в конверте нет — вы зададите его самостоятельно на следующем шаге.
             </div>
-            <button onclick="autofillEnvelope()" class="w-full py-2.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
-              Подставить данные в форму
+            <button onclick="fillCardFromMethod('manual')" class="w-full py-2.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              Подставить номер карты
             </button>
           </div>
         `;
@@ -1075,6 +1352,7 @@
       else if (state.screen === 'order') screenHtml = renderOrderScreen();
       else if (state.screen === 'tracking') screenHtml = renderTrackingScreen();
       else if (state.screen === 'activate_card') screenHtml = renderActivateCardScreen();
+      else if (state.screen === 'activate_set_pin') screenHtml = renderSetPinScreen();
       else if (state.screen === 'activate_doc') screenHtml = renderActivateDocScreen();
       else if (state.screen === 'activate_sms') screenHtml = renderActivateSmsScreen();
       else if (state.screen === 'activating') screenHtml = renderActivatingScreen();
@@ -1111,16 +1389,32 @@
           ${renderSheet()}
         </div>
 
-        <div class="desktop-footer flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
-          <span>Клиентский прототип ДБО</span>
+        <!-- Compact prototype platform & reset switcher outside phone -->
+        <div class="desktop-footer flex flex-wrap items-center justify-center gap-3 text-xs text-[var(--muted-foreground)]">
+          <div class="inline-flex rounded-xl border border-[var(--border)] bg-[var(--card)] p-0.5">
+            <button onclick="setPlatform('android')" class="px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${state.platform === 'android' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">
+              Android (с NFC)
+            </button>
+            <button onclick="setPlatform('ios')" class="px-2.5 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${state.platform === 'ios' ? 'bg-[var(--primary)] text-[var(--primary-foreground)]' : 'text-[var(--muted-foreground)]'}">
+              iOS (без NFC)
+            </button>
+          </div>
           <span>•</span>
           <button onclick="resetAll()" class="text-[var(--primary)] font-medium hover:underline cursor-pointer">Начать заново</button>
         </div>
       `;
     }
 
+    // Physical keyboard support for PIN entry & Escape
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && state.sheet) closeSheet();
+      if (e.key === 'Escape' && state.sheet) {
+        closeSheet();
+        return;
+      }
+      if (state.screen === 'activate_set_pin' && !state.sheet) {
+        if (/^[0-9]$/.test(e.key)) pinKeyPress(e.key);
+        else if (e.key === 'Backspace') pinBackspace();
+      }
     });
 
     render();
