@@ -2,18 +2,17 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Прототип БТ: Дополнительная дебетовая карта через ПВЗ (Дебетовый конвейер)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Дополнительная дебетовая карта — Клиентский прототип ДБО</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --background: #f8fafc;
-      --content: #f1f5f9;
+      --background: #f1f5f9;
+      --content: #f8fafc;
       --card: #ffffff;
       --border: #e2e8f0;
       --foreground: #0f172a;
-      --muted-foreground: #475569;
-      --code-foreground: #0f172a;
+      --muted-foreground: #64748b;
       --primary: #2563eb;
       --primary-foreground: #ffffff;
       --success: #059669;
@@ -21,76 +20,88 @@
       --error: #dc2626;
     }
     html.dark {
-      --background: #0b1120;
+      --background: #090e1a;
       --content: #111827;
       --card: #161f33;
       --border: #26334d;
-      --foreground: #f1f5f9;
+      --foreground: #f8fafc;
       --muted-foreground: #94a3b8;
-      --code-foreground: #e2e8f0;
       --primary: #3b82f6;
       --primary-foreground: #ffffff;
       --success: #34d399;
       --warning: #fbbf24;
       --error: #f87171;
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, "Helvetica Neue", Arial, sans-serif;
       font-size: 14px;
     }
-    .phone-frame {
-      box-shadow: 0 20px 50px -15px rgba(0, 0, 0, 0.25);
+    .device-shell {
+      width: 100%;
+      max-width: 392px;
+      height: 760px;
+      box-shadow: 0 28px 65px -20px rgba(0, 0, 0, 0.35);
     }
-    .bank-card-surface {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 52%, #0f766e 100%);
+    @media (max-width: 440px) {
+      .device-wrap { padding: 0 !important; gap: 0 !important; }
+      .device-shell {
+        max-width: 100%;
+        height: 100dvh;
+        border-radius: 0 !important;
+        border-width: 0 !important;
+        box-shadow: none;
+      }
+      .desktop-footer { display: none !important; }
+    }
+    .card-main {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 55%, #1d4ed8 100%);
       color: #f8fafc;
     }
-    .bank-card-unlinked {
-      background: linear-gradient(135deg, #334155 0%, #475569 60%, #64748b 100%);
+    .card-additional {
+      background: linear-gradient(135deg, #064e3b 0%, #0f766e 55%, #0ea5e9 100%);
       color: #f8fafc;
     }
-    .envelope-surface {
-      background: repeating-linear-gradient(
-        -45deg,
-        transparent,
-        transparent 10px,
-        rgba(128, 128, 128, 0.05) 10px,
-        rgba(128, 128, 128, 0.05) 20px
-      );
+    .card-pending {
+      background: linear-gradient(135deg, #334155 0%, #475569 100%);
+      color: #f8fafc;
     }
-    .pin-scratch {
-      background: repeating-linear-gradient(
-        45deg,
-        rgba(148, 163, 184, 0.45),
-        rgba(148, 163, 184, 0.45) 6px,
-        rgba(100, 116, 139, 0.45) 6px,
-        rgba(100, 116, 139, 0.45) 12px
-      );
+    .pvz-map-bg {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 22px 22px;
     }
-    @keyframes fadeSlide {
-      from { opacity: 0; transform: translateY(6px); }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-fade {
-      animation: fadeSlide 0.22s ease-out;
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
     }
-    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
-    .scrollbar-thin::-webkit-scrollbar-thumb {
-      background: var(--border);
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .anim-slide { animation: slideUp 0.22s ease-out; }
+    .anim-pop { animation: popIn 0.2s ease-out; }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
       border-radius: 9999px;
+      animation: spin 0.75s linear infinite;
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
-  <div id="app" class="min-h-screen flex flex-col"></div>
+  <div id="app" class="device-wrap min-h-screen flex flex-col items-center justify-center py-5 px-3 gap-4"></div>
 
   <script>
-    // =========================================================================
-    // THEME INIT (Light / Dark support for standalone GitHub Pages)
-    // =========================================================================
     (function initTheme() {
-      const saved = localStorage.getItem('proto-theme');
+      const saved = localStorage.getItem('client-proto-theme');
       if (saved === 'dark' || (!saved && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
         document.documentElement.classList.add('dark');
       }
@@ -98,16 +109,13 @@
 
     function toggleTheme() {
       const isDark = document.documentElement.classList.toggle('dark');
-      localStorage.setItem('proto-theme', isDark ? 'dark' : 'light');
+      localStorage.setItem('client-proto-theme', isDark ? 'dark' : 'light');
       render();
     }
 
-    // =========================================================================
-    // DATA & CONSTANTS (aligned with БТ)
-    // =========================================================================
     const CLIENT = {
+      name: 'Иван',
       fullName: 'Иванов Иван Иванович',
-      shortName: 'Иванов И.И.',
       phone: '+7 (916) 712-45-89',
       phoneMasked: '+7 (916) ***-45-89',
       passportMasked: '45 14 № ***829',
@@ -115,1873 +123,1004 @@
       contractDate: '14.03.2024',
       accountNumber: '40817 810 4 0000 1428901',
       accountShort: '••8901',
-      mainCardLast4: '4821',
-      productName: 'Дополнительная расчетная дебетовая карта МИР «Классическая»',
-      tariffName: 'Тариф «Базовый расчетный» (0 ₽/мес)'
+      mainCardLast4: '4821'
     };
 
-    const PVZ_POINTS = [
-      {
-        id: 'pvz-1',
-        name: 'ПВЗ Яндекс.Доставка №77-104',
-        address: 'г. Москва, ул. Тверская, д. 12, стр. 8',
-        hours: 'Ежедневно 09:00–21:00',
-        eta: '1–2 дня',
-        distance: '350 м'
-      },
-      {
-        id: 'pvz-2',
-        name: 'ПВЗ Яндекс.Доставка №77-289',
-        address: 'г. Москва, ул. Покровка, д. 28, корп. 2',
-        hours: 'Ежедневно 10:00–22:00',
-        eta: '1–2 дня',
-        distance: '720 м'
-      },
-      {
-        id: 'pvz-3',
-        name: 'ПВЗ Яндекс.Доставка №77-512',
-        address: 'г. Москва, пр-т Мира, д. 45, пом. 3',
-        hours: 'Пн–Сб 09:00–21:00',
-        eta: '2–3 дня',
-        distance: '1.1 км'
-      }
+    const PVZ_LIST = [
+      { id: 'pvz-1', title: 'ул. Тверская, д. 12, стр. 8', badge: '350 м', hours: 'Ежедневно 09:00–21:00', eta: 'Завтра', code: 'ПВЗ №77-104' },
+      { id: 'pvz-2', title: 'ул. Покровка, д. 28, корп. 2', badge: '720 м', hours: 'Ежедневно 10:00–22:00', eta: '1–2 дня', code: 'ПВЗ №77-289' },
+      { id: 'pvz-3', title: 'пр-т Мира, д. 45, пом. 3', badge: '1,1 км', hours: 'Пн–Сб 09:00–21:00', eta: '2 дня', code: 'ПВЗ №77-512' }
     ];
 
-    const PHYSICAL_CARD = {
+    const CARD = {
       pan: '2200 7004 8319 5642',
       panClean: '2200700483195642',
       last4: '5642',
       expiry: '12/30',
+      cvv: '741',
       pin: '4829',
-      ppan: 'PPAN-8F3C91E4A207B56D',
-      logisticsBarcode: 'YD-LOG-774019283',
       pickupBarcode: 'YD-PVZ-390514'
     };
 
-    const AC_LIST = [
-      { id: 'AC-1', group: '1. Заявка в ДБО', text: 'Заявка создается в ДБО с автоматическим определением счета договора (отдельный шаг выбора счета отсутствует).' },
-      { id: 'AC-2', group: '1. Заявка в ДБО', text: 'Отмена заявки работает исключительно для заявок, созданных в ДБО; веток на другие каналы нет.' },
-      { id: 'AC-3', group: '2. Эмиссия и ПВЗ', text: 'ШК Яндекс.Доставки не передается и не обрабатывается в Дебетовом конвейере.' },
-      { id: 'AC-4', group: '2. Эмиссия и ПВЗ', text: 'До момента активации в ДБО конкретная карта не привязана к клиенту и счету договора.' },
-      { id: 'AC-5', group: '2. Эмиссия и ПВЗ', text: 'В Дебетовом конвейере не реализуются управление сроком хранения в ПВЗ, переотправка и перевыпуск.' },
-      { id: 'AC-6', group: '3. Активация и АСП', text: 'Активация инициируется исключительно в ДБО (в веб-ЛК, КЦ и офисах недоступна).' },
-      { id: 'AC-7', group: '3. Активация и АСП', text: 'При проверке номера карты и PIN в Дебетовый конвейер поступает и используется только PPAN из ДБО.' },
-      { id: 'AC-8', group: '3. Активация и АСП', text: 'Перед завершением активации клиенту отображается Заявление (ADDITIONAL_CARD_DECLARATION.docx) с реквизитами.' },
-      { id: 'AC-9', group: '3. Активация и АСП', text: 'Подписание выполняется ПЭП/АСП (код, телефон, дата/время, ФИО, SHA256) с сохранением в архиве.' },
-      { id: 'AC-10', group: '3. Активация и АСП', text: 'Только после проверки PPAN/PIN и подписания Заявления карта привязывается к клиенту/счету и активируется.' }
-    ];
-
-    // =========================================================================
-    // APPLICATION STATE
-    // =========================================================================
-    function createInitialState() {
+    function initialState() {
       return {
-        stage: 1,
-        dboView: 'home',
-        activeChannel: 'DBO',
-        inspectorTab: 'systems',
-
-        requestId: null,
-        requestStatus: 'NONE',
+        screen: 'home',
+        orderStatus: 'none',
         selectedPvzId: 'pvz-1',
-        orderCreatedAt: null,
-        cancelModalOpen: false,
-
-        envelopeManufactured: false,
-        handedToYandex: false,
-        arrivedAtPvz: false,
-        pickupPerson: 'client',
-        pickedUp: false,
-        envelopeOpened: false,
-        pinRevealed: false,
-        securityTestResult: null,
-
+        orderId: null,
+        sheet: null,
+        push: null,
+        toast: null,
         inputPan: '',
         inputPin: '',
-        verifyError: null,
-        ppanVerified: false,
-        docReviewed: false,
-        confirmChecks: { c1: true, c2: true, c3: true, c4: true },
-        generatedOtp: null,
-        inputOtp: '',
-        otpError: null,
-        pushBanner: null,
-
-        cardBound: false,
-        cardActive: false,
-        signedDeclaration: null,
-
-        balance: 148520.00,
-        transactions: [
-          { id: 'tx-0', title: 'Зачисление зарплаты', card: 'Основная ••4821', amount: +95000, time: 'Вчера, 18:10' },
-          { id: 'tx-1', title: 'Супермаркет «Перекресток»', card: 'Основная ••4821', amount: -3480, time: 'Вчера, 19:42' }
-        ],
-
-        modal: null,
-
-        acVerified: {
-          'AC-1': false, 'AC-2': false, 'AC-3': false, 'AC-4': false, 'AC-5': false,
-          'AC-6': false, 'AC-7': false, 'AC-8': false, 'AC-9': false, 'AC-10': false
-        },
-
-        logs: [
-          {
-            time: nowTime(),
-            from: 'ДБО',
-            to: 'Сессия',
-            action: 'Авторизация клиента Иванов И.И. в мобильном приложении ДБО',
-            payload: { channel: 'DBO', contract: CLIENT.contractNumber, account: CLIENT.accountNumber }
-          }
+        showPin: false,
+        inputError: null,
+        agreed: true,
+        smsCode: null,
+        inputSms: '',
+        smsError: null,
+        signedDoc: null,
+        balance: 148520,
+        showRequisites: false,
+        history: [
+          { title: 'Зачисление зарплаты', sub: 'Основная ••4821 • Вчера', amount: 95000 },
+          { title: 'Перекресток', sub: 'Основная ••4821 • Вчера', amount: -3480 },
+          { title: 'Яндекс Go', sub: 'Основная ••4821 • 6 дек', amount: -690 }
         ]
       };
     }
 
-    let state = createInitialState();
+    let state = initialState();
+    let toastTimer = null;
 
-    // =========================================================================
-    // HELPERS
-    // =========================================================================
-    function nowTime() {
-      return new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    function showToast(msg) {
+      state.toast = msg;
+      render();
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { state.toast = null; render(); }, 2400);
     }
 
-    function nowDateTime() {
-      return new Date().toLocaleString('ru-RU', {
-        day: '2-digit', month: '2-digit', year: 'numeric',
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-      });
+    function formatRub(n) {
+      return new Intl.NumberFormat('ru-RU').format(Math.abs(n)) + ' ₽';
     }
 
-    function formatRub(val) {
-      return new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(val) + ' ₽';
+    function getPvz() {
+      return PVZ_LIST.find(p => p.id === state.selectedPvzId) || PVZ_LIST[0];
     }
 
-    function addLog(from, to, action, payload, highlight = 'default') {
-      state.logs.unshift({ time: nowTime(), from, to, action, payload, highlight });
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    function markAC(id) {
-      state.acVerified[id] = true;
-    }
-
-    function getSelectedPvz() {
-      return PVZ_POINTS.find(p => p.id === state.selectedPvzId) || PVZ_POINTS[0];
-    }
-
-    async function computeSha256(message) {
+    async function sha256Hex(text) {
       try {
         if (window.crypto && window.crypto.subtle) {
-          const enc = new TextEncoder().encode(message);
-          const buf = await window.crypto.subtle.digest('SHA-256', enc);
+          const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
           return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
         }
       } catch (e) {}
       let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
-      for (let i = 0; i < message.length; i++) {
-        const ch = message.charCodeAt(i);
+      for (let i = 0; i < text.length; i++) {
+        const ch = text.charCodeAt(i);
         h1 = Math.imul(h1 ^ ch, 2654435761);
         h2 = Math.imul(h2 ^ ch, 1597334677);
       }
-      const hex = (n) => (n >>> 0).toString(16).padStart(8, '0').toUpperCase();
+      const hex = n => (n >>> 0).toString(16).padStart(8, '0').toUpperCase();
       return (hex(h1) + hex(h2) + hex(h1 ^ 0x9e3779b9) + hex(h2 ^ 0x85ebca6b) + hex(h1 + h2) + hex(h1 * 3) + hex(h2 * 7) + hex(h1 ^ h2)).slice(0, 64);
     }
 
-    function renderBarcodeSVG(code, accentColor = 'currentColor') {
+    function renderBarcode(code) {
       let bars = '';
-      let x = 8;
+      let x = 6;
       for (let i = 0; i < code.length; i++) {
         const v = code.charCodeAt(i);
         const w1 = (v % 3) + 1;
         const g1 = ((v >> 2) % 2) + 1;
         const w2 = ((v >> 3) % 2) + 1;
         const g2 = ((v >> 4) % 3) + 1;
-        bars += `<rect x="${x}" y="4" width="${w1 * 1.5}" height="34" fill="${accentColor}" />`;
-        x += (w1 + g1) * 1.5;
-        bars += `<rect x="${x}" y="4" width="${w2 * 1.5}" height="34" fill="${accentColor}" />`;
-        x += (w2 + g2) * 1.5;
+        bars += `<rect x="${x}" y="4" width="${w1 * 1.7}" height="46" fill="#0f172a" />`;
+        x += (w1 + g1) * 1.7;
+        bars += `<rect x="${x}" y="4" width="${w2 * 1.7}" height="46" fill="#0f172a" />`;
+        x += (w2 + g2) * 1.7;
       }
-      const totalW = Math.max(x + 8, 180);
+      const totalW = Math.max(x + 6, 210);
       return `
-        <div class="inline-flex flex-col items-center bg-[var(--background)] border border-[var(--border)] rounded-lg px-3 py-2">
-          <svg viewBox="0 0 ${totalW} 42" class="w-44 h-10 text-[var(--foreground)]" aria-label="Штрих-код ${code}">
-            ${bars}
-          </svg>
-          <span class="font-mono text-xs tracking-wider font-semibold mt-1 text-[var(--foreground)]">${code}</span>
+        <div class="bg-white rounded-2xl px-4 py-3 flex flex-col items-center border border-slate-200">
+          <svg viewBox="0 0 ${totalW} 54" class="w-full max-w-[230px] h-14">${bars}</svg>
+          <div class="font-mono text-sm font-bold tracking-widest text-slate-900 mt-1.5">${code}</div>
         </div>
       `;
     }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
+    function go(screen) { state.screen = screen; state.sheet = null; render(); }
+    function selectPvz(id) { state.selectedPvzId = id; render(); }
 
-    // =========================================================================
-    // BUSINESS ACTIONS
-    // =========================================================================
-    function startOrderForm() {
-      state.activeChannel = 'DBO';
-      state.stage = 1;
-      state.dboView = 'order_form';
+    function createOrder() {
+      state.orderId = '№ ' + String(Math.floor(100000 + Math.random() * 899999));
+      state.orderStatus = 'preparing';
+      state.screen = 'tracking';
+      state.push = null;
       render();
     }
 
-    function selectPvz(id) {
-      state.selectedPvzId = id;
-      render();
+    function openSheet(name) { state.sheet = name; render(); }
+    function closeSheet() { state.sheet = null; render(); }
+
+    function cancelOrder() {
+      state.sheet = null;
+      state.orderStatus = 'cancelled';
+      state.screen = 'home';
+      showToast('Заявка на доп. карту отменена');
     }
 
-    function submitOrder() {
-      const pvz = getSelectedPvz();
-      state.requestId = 'REQ-2026-' + String(Math.floor(10000 + Math.random() * 89999));
-      state.requestStatus = 'CREATED';
-      state.orderCreatedAt = nowDateTime();
-      state.dboView = 'order_created';
-      state.stage = 1;
-      state.cardBound = false;
-      state.cardActive = false;
-
-      markAC('AC-1');
-      markAC('AC-4');
-
-      addLog('ДБО', 'Дебетовый конвейер', 'POST /debit-pipeline/v1/additional-card/orders — Заявка создана', {
-        requestId: state.requestId,
-        channel: 'DBO',
-        contractNumber: CLIENT.contractNumber,
-        accountNumber: CLIENT.accountNumber + ' (определен автоматически)',
-        pvzId: pvz.id,
-        pvzAddress: pvz.address,
-        declarationSigned: false,
-        cardBound: false
-      }, 'success');
-      render();
-    }
-
-    function openCancelModal() { state.cancelModalOpen = true; render(); }
-    function closeCancelModal() { state.cancelModalOpen = false; render(); }
-
-    function confirmCancelOrder() {
-      const oldId = state.requestId;
-      state.cancelModalOpen = false;
-      state.requestStatus = 'CANCELLED';
-      state.dboView = 'order_cancelled';
-      state.stage = 1;
-      state.envelopeManufactured = false;
-      state.handedToYandex = false;
-      state.arrivedAtPvz = false;
-      state.pickedUp = false;
-      state.envelopeOpened = false;
-
-      markAC('AC-2');
-
-      addLog('ДБО', 'Дебетовый конвейер', `POST /debit-pipeline/v1/orders/${oldId}/cancel — Заявка отменена`, {
-        requestId: oldId,
-        originChannelChecked: 'DBO (valid)',
-        otherChannelsSupported: false,
-        newStatus: 'CANCELLED'
-      }, 'warning');
-      render();
-    }
-
-    function goToStage2() {
-      if (!state.requestId || state.requestStatus === 'CANCELLED') return;
-      state.stage = 2;
-      state.requestStatus = 'IN_EMISSION';
-      addLog('Дебетовый конвейер', 'Центр эмиссии', 'Передача задания на выпуск неперсонализированного/непривязанного конверта', {
-        requestId: state.requestId,
-        bindCardToClient: false,
-        extraEmissionFields: 'TBD (на этапе СА)'
-      });
-      render();
-    }
-
-    function manufactureEnvelope() {
-      state.envelopeManufactured = true;
-      markAC('AC-4');
-      addLog('Центр эмиссии', 'Внутренний контур', 'Карта изготовлена и запечатана в конверт. Нанесен логистический ШК Яндекса', {
-        logisticsBarcode: PHYSICAL_CARD.logisticsBarcode,
-        sentToDebitPipeline: false,
-        cardBoundToAccount: false,
-        otherData: 'TBD'
-      }, 'success');
-      render();
-    }
-
-    function handOverToYandex() {
-      if (!state.envelopeManufactured) state.envelopeManufactured = true;
-      state.handedToYandex = true;
-      state.requestStatus = 'IN_DELIVERY';
-      markAC('AC-3');
-      markAC('AC-4');
-      addLog('Центр эмиссии', 'Яндекс.Доставка', 'Конверт передан в логистику (ШК изолирован от Дебетового конвейера)', {
-        logisticsBarcode: PHYSICAL_CARD.logisticsBarcode,
-        destinationPvz: getSelectedPvz().name,
-        debitPipelineReceivesBarcode: false
-      }, 'success');
-      render();
-    }
-
-    function arriveAtPvz() {
-      state.stage = 3;
-      state.arrivedAtPvz = true;
-      state.requestStatus = 'ARRIVED_PVZ';
-      state.pushBanner = {
-        title: 'Яндекс.Доставка • Заказ в ПВЗ',
-        text: `Конверт доставлен в ${getSelectedPvz().name}. ШК для получения: ${PHYSICAL_CARD.pickupBarcode}`
+    function simulateDeliveryToPvz() {
+      state.orderStatus = 'in_pvz';
+      state.push = {
+        app: 'Яндекс.Доставка',
+        title: 'Конверт с картой в ПВЗ',
+        body: `Заберите заказ по штрих-коду ${CARD.pickupBarcode} (${getPvz().title}). Паспорт не нужен.`,
+        action: 'open_tracking'
       };
-      addLog('Яндекс.Доставка', 'Клиент / ПВЗ', 'Заказ поступил в ПВЗ. Сформирован отдельный ШК для получения', {
-        logisticsBarcode: PHYSICAL_CARD.logisticsBarcode,
-        pickupBarcode: PHYSICAL_CARD.pickupBarcode,
-        barcodesDiffer: true,
-        storageControlInDebitPipeline: false
-      }, 'success');
+      state.screen = 'tracking';
       render();
     }
 
-    function setPickupPerson(who) {
-      state.pickupPerson = who;
-      state.securityTestResult = null;
+    function handlePushClick() {
+      if (!state.push) return;
+      const act = state.push.action;
+      state.push = null;
+      if (act === 'open_tracking') state.screen = 'tracking';
+      else if (act === 'fill_sms') { state.inputSms = state.smsCode || ''; state.smsError = null; }
       render();
     }
 
-    function pickUpFromPvz() {
-      state.pickedUp = true;
-      state.requestStatus = 'PICKED_UP';
-      state.securityTestResult = null;
-      const recipient = state.pickupPerson === 'client' ? 'Клиент (Иванов И.И.)' : 'Третье лицо (Петров П.П.)';
-      addLog('ПВЗ Яндекс.Доставка', 'Выдача заказа', `Конверт выдан по ШК ${PHYSICAL_CARD.pickupBarcode} без проверки личности`, {
-        presentedBarcode: PHYSICAL_CARD.pickupBarcode,
-        recipient,
-        identityCheckByYandex: false,
-        cardActive: false,
-        cardBoundToClient: false
-      }, state.pickupPerson === 'third_party' ? 'warning' : 'success');
+    function shareBarcode() { showToast('Штрих-код для получения скопирован'); }
+
+    function startActivation() {
+      state.push = null;
+      state.screen = 'activate_card';
+      state.inputError = null;
       render();
     }
 
-    function testSecurityAttack(type) {
-      markAC('AC-4');
-      if (type === 'pos') {
-        state.securityTestResult = {
-          type: 'blocked',
-          title: 'Операция отклонена процессингом (DECLINED 59)',
-          text: 'Карта в конверте не активна и не привязана ни к клиенту, ни к счету договора. Риск списания средств при получении конверта третьим лицом полностью митигирован.'
-        };
-        addLog('POS-терминал (3-е лицо)', 'Процессинг / ДК', 'Попытка оплаты неактивированной картой из конверта — ОТКЛОНЕНО', {
-          status: 'DECLINED',
-          reason: 'CARD_NOT_ACTIVE_AND_UNBOUND'
-        }, 'blocked');
-      } else {
-        state.securityTestResult = {
-          type: 'blocked',
-          title: 'Активация невозможна без сессии ДБО клиента',
-          text: 'Для активации требуется вход в авторизованное мобильное приложение ДБО владельца счета, проверка PPAN/PIN и подписание Заявления ПЭП по SMS на номер клиента.'
-        };
-        addLog('3-е лицо', 'ДБО', 'Попытка активации без доступа к ДБО владельца — БЛОКИРОВАНО', {
-          status: 'UNAUTHORIZED',
-          required: ['DBO_AUTH_SESSION', 'PPAN_PIN_CHECK', 'PEP_SMS_TO_OWNER']
-        }, 'blocked');
-      }
+    function formatPan(val) {
+      return val.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+    }
+
+    function autofillEnvelope() {
+      state.inputPan = CARD.pan;
+      state.inputPin = CARD.pin;
+      state.inputError = null;
+      state.sheet = null;
       render();
     }
 
-    function openEnvelope() { state.envelopeOpened = true; render(); }
-    function revealPin() { state.pinRevealed = true; render(); }
-
-    function goToStage4() {
-      state.stage = 4;
-      state.activeChannel = 'DBO';
-      state.dboView = 'activate_input';
-      state.pushBanner = null;
-      render();
-    }
-
-    function switchChannel(ch) {
-      state.activeChannel = ch;
-      if (ch !== 'DBO') {
-        markAC('AC-6');
-        addLog(channelLabel(ch), 'Шлюз каналов', `Попытка инициации сценария доп. карты через канал «${channelLabel(ch)}» — НЕДОСТУПНО`, {
-          channel: ch,
-          allowedChannel: 'DBO',
-          result: 'FORBIDDEN_OUT_OF_SCOPE'
-        }, 'blocked');
-      }
-      render();
-    }
-
-    function channelLabel(ch) {
-      return { DBO: 'Мобильное ДБО', WEB_LK: 'Веб-ЛК', CC: 'Контакт-центр (КЦ)', OFFICE: 'Офис банка' }[ch] || ch;
-    }
-
-    function autofillCardDetails() {
-      state.inputPan = PHYSICAL_CARD.pan;
-      state.inputPin = PHYSICAL_CARD.pin;
-      state.verifyError = null;
-      render();
-    }
-
-    function fillWrongPin() {
-      state.inputPan = PHYSICAL_CARD.pan;
-      state.inputPin = '0000';
-      state.verifyError = null;
-      render();
-    }
-
-    function formatPanInput(val) {
-      const digits = val.replace(/\D/g, '').slice(0, 16);
-      return digits.replace(/(\d{4})(?=\d)/g, '$1 ');
-    }
-
-    function verifyPanAndPin() {
-      const cleanPan = state.inputPan.replace(/\s+/g, '');
-      const cleanPin = state.inputPin.trim();
-
-      if (cleanPan.length !== 16) {
-        state.verifyError = 'Введите 16 цифр номера карты с лицевой стороны пластика.';
+    function submitCardCheck() {
+      const pan = state.inputPan.replace(/\s+/g, '');
+      const pin = state.inputPin.trim();
+      if (pan.length < 16) { state.inputError = 'Введите 16 цифр номера карты'; render(); return; }
+      if (pin.length < 4) { state.inputError = 'Введите 4 цифры PIN-кода из конверта'; render(); return; }
+      if (pan !== CARD.panClean || pin !== CARD.pin) {
+        state.inputError = 'Неверный номер карты или PIN-код. Проверьте данные в конверте.';
         render();
         return;
       }
-      if (cleanPin.length !== 4) {
-        state.verifyError = 'Введите 4-значный PIN-код из конверта.';
-        render();
-        return;
-      }
-
-      const derivedPpan = cleanPan === PHYSICAL_CARD.panClean
-        ? PHYSICAL_CARD.ppan
-        : 'PPAN-ERR-' + cleanPan.slice(-4);
-
-      if (cleanPan !== PHYSICAL_CARD.panClean || cleanPin !== PHYSICAL_CARD.pin) {
-        state.verifyError = 'Неверный номер карты или PIN-код. Проверьте данные из конверта (или нажмите «Вставить из конверта»).';
-        markAC('AC-7');
-        addLog('ДБО', 'Дебетовый конвейер', 'POST /debit-pipeline/v1/cards/verify — Ошибка проверки PPAN/PIN', {
-          ppan: derivedPpan,
-          rawPanTransferred: false,
-          pinMatch: cleanPin === PHYSICAL_CARD.pin,
-          status: 'INVALID_CREDENTIALS'
-        }, 'blocked');
-        render();
-        return;
-      }
-
-      state.verifyError = null;
-      state.ppanVerified = true;
-      state.dboView = 'activate_doc';
-      state.docReviewed = true;
-
-      markAC('AC-7');
-      markAC('AC-8');
-
-      addLog('ДБО', 'Дебетовый конвейер', 'POST /debit-pipeline/v1/cards/verify — Проверка успешна (передан только PPAN)', {
-        ppan: PHYSICAL_CARD.ppan,
-        rawPanTransferredToPipeline: false,
-        pinVerified: true,
-        cardBoundYet: false,
-        nextStep: 'SIGN_ADDITIONAL_CARD_DECLARATION'
-      }, 'success');
-
-      addLog('Дебетовый конвейер', 'ДБО', 'Сформирована ПФ «Заявление о предоставлении и обслуживании доп. карты» (ADDITIONAL_CARD_DECLARATION.docx)', {
-        template: 'ADDITIONAL_CARD_DECLARATION.docx',
-        contract: CLIENT.contractNumber,
-        account: CLIENT.accountNumber,
-        client: CLIENT.fullName,
-        signatureRequired: 'PEP / ASP (SHA-256)'
-      });
+      state.inputError = null;
+      state.screen = 'activate_doc';
       render();
     }
 
-    function toggleConfirmCheck(key) {
-      state.confirmChecks[key] = !state.confirmChecks[key];
-      render();
-    }
-
-    function proceedToOtp() {
-      const allChecked = Object.values(state.confirmChecks).every(Boolean);
-      if (!allChecked) return;
-      state.generatedOtp = String(Math.floor(100000 + Math.random() * 899999));
-      state.inputOtp = '';
-      state.otpError = null;
-      state.dboView = 'activate_otp';
-      state.pushBanner = {
-        title: 'SMS от Банка • ПЭП / АСП',
-        text: `Код подтверждения Заявления на доп. карту ••${PHYSICAL_CARD.last4}: ${state.generatedOtp}. Никому не сообщайте код.`
+    function sendSmsCode() {
+      if (!state.agreed) return;
+      state.smsCode = String(Math.floor(100000 + Math.random() * 899999));
+      state.inputSms = '';
+      state.smsError = null;
+      state.screen = 'activate_sms';
+      state.push = {
+        app: 'Сообщения',
+        title: 'Банк',
+        body: `Код для подписания Заявления на доп. карту ••${CARD.last4}: ${state.smsCode}. Нажмите, чтобы вставить.`,
+        action: 'fill_sms'
       };
-      addLog('ДБО', 'Сервис ПЭП/АСП', 'Отправлен одноразовый SMS-код для подписания Заявления', {
-        phone: CLIENT.phoneMasked,
-        document: 'ADDITIONAL_CARD_DECLARATION.docx',
-        otpLength: 6
-      });
       render();
     }
 
-    function autofillOtp() {
-      state.inputOtp = state.generatedOtp || '';
-      state.otpError = null;
-      render();
-    }
-
-    async function submitOtpAndActivate() {
-      if (state.inputOtp.trim() !== state.generatedOtp) {
-        state.otpError = `Неверный код подтверждения. Введите код из SMS (${state.generatedOtp}).`;
+    async function confirmSms() {
+      if (state.inputSms.trim() !== state.smsCode) {
+        state.smsError = 'Неверный код из SMS. Попробуйте еще раз.';
         render();
         return;
       }
-
-      const signedAt = nowDateTime();
-      const docId = 'DECL-' + (state.requestId || 'REQ').replace('REQ-', '');
-      const canonicalContent = [
-        'ADDITIONAL_CARD_DECLARATION.docx',
-        `DOC_ID:${docId}`,
-        `CLIENT:${CLIENT.fullName}`,
-        `CONTRACT:${CLIENT.contractNumber}`,
-        `ACCOUNT:${CLIENT.accountNumber}`,
-        `PPAN:${PHYSICAL_CARD.ppan}`,
-        `PHONE:${CLIENT.phone}`,
-        `OTP:${state.generatedOtp}`,
-        `SIGNED_AT:${signedAt}`
-      ].join('|');
-
-      const sha256 = await computeSha256(canonicalContent);
-
-      state.signedDeclaration = {
-        docId,
-        fileName: 'ADDITIONAL_CARD_DECLARATION.docx',
-        otp: state.generatedOtp,
-        phone: CLIENT.phone,
-        timestamp: signedAt,
-        signer: CLIENT.fullName,
-        sha256
-      };
-
-      state.cardBound = true;
-      state.cardActive = true;
-      state.requestStatus = 'ACTIVATED';
-      state.stage = 5;
-      state.dboView = 'active_card';
-      state.pushBanner = null;
-      state.otpError = null;
-
-      markAC('AC-9');
-      markAC('AC-10');
-
-      addLog('Сервис ПЭП/АСП', 'Архив ПФ', 'Заявление подписано ПЭП/АСП и сохранено в юридический архив (100%)', {
-        docId,
-        fileName: 'ADDITIONAL_CARD_DECLARATION.docx',
-        otp: state.generatedOtp,
-        phone: CLIENT.phone,
-        timestamp: signedAt,
-        signer: CLIENT.fullName,
-        sha256
-      }, 'success');
-
-      addLog('Дебетовый конвейер', 'Процессинг / ДБО', 'Карта привязана к клиенту и счету договора, переведена в статус ACTIVE', {
-        requestId: state.requestId,
-        ppan: PHYSICAL_CARD.ppan,
-        accountNumber: CLIENT.accountNumber,
-        client: CLIENT.fullName,
-        cardBound: true,
-        cardStatus: 'ACTIVE',
-        signedDocId: docId
-      }, 'success');
-
+      state.push = null;
+      state.smsError = null;
+      state.screen = 'activating';
       render();
+
+      const signedAt = new Date().toLocaleString('ru-RU', {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      const hash = await sha256Hex(`${CLIENT.fullName}|${CLIENT.contractNumber}|${CLIENT.accountNumber}|${CARD.last4}|${state.smsCode}|${signedAt}`);
+
+      state.signedDoc = { otp: state.smsCode, phone: CLIENT.phone, timestamp: signedAt, signer: CLIENT.fullName, sha256: hash };
+
+      setTimeout(() => {
+        state.orderStatus = 'active';
+        state.screen = 'success';
+        render();
+      }, 650);
     }
 
-    function simulatePurchase(title, amount) {
-      if (!state.cardActive) return;
+    function testPay(merchant, amount) {
       state.balance = Math.max(0, state.balance - amount);
-      state.transactions.unshift({
-        id: 'tx-' + Date.now(),
-        title,
-        card: `Доп. карта ••${PHYSICAL_CARD.last4}`,
-        amount: -amount,
-        time: 'Только что'
-      });
-      addLog('Процессинг', 'Счет договора ' + CLIENT.accountShort, `Расходная операция по доп. карте ••${PHYSICAL_CARD.last4}`, {
-        merchant: title,
-        amount: `-${amount.toFixed(2)} RUB`,
-        debitedAccount: CLIENT.accountNumber,
-        balanceAfter: state.balance.toFixed(2)
-      }, 'success');
-      render();
+      state.history.unshift({ title: merchant, sub: `Доп. карта ••${CARD.last4} • Только что`, amount: -amount });
+      showToast(`Оплачено ${formatRub(amount)} по карте ••${CARD.last4}`);
     }
 
-    function openModal(type) {
-      state.modal = type;
-      if (type === 'scope') markAC('AC-5');
-      render();
-    }
+    function resetAll() { state = initialState(); render(); }
 
-    function closeModal() { state.modal = null; render(); }
-    function setInspectorTab(tab) { state.inspectorTab = tab; render(); }
-    function resetPrototype() { state = createInitialState(); render(); }
-
-    function jumpToStage(targetStage) {
-      if (targetStage === 1) {
-        state.stage = 1;
-        state.activeChannel = 'DBO';
-        if (state.requestStatus === 'NONE') state.dboView = 'home';
-        else if (state.requestStatus === 'CANCELLED') state.dboView = 'order_cancelled';
-        else state.dboView = 'order_created';
-        render();
-        return;
-      }
-      if (targetStage >= 2 && (!state.requestId || state.requestStatus === 'CANCELLED')) {
-        submitOrder();
-      }
-      if (targetStage === 2) {
-        if (state.requestStatus === 'CREATED') goToStage2();
-        else { state.stage = 2; render(); }
-        return;
-      }
-      if (targetStage >= 3 && !state.handedToYandex) {
-        if (state.requestStatus === 'CREATED') goToStage2();
-        manufactureEnvelope();
-        handOverToYandex();
-      }
-      if (targetStage === 3) {
-        if (!state.arrivedAtPvz) arriveAtPvz();
-        else { state.stage = 3; render(); }
-        return;
-      }
-      if (targetStage >= 4 && !state.pickedUp) {
-        if (!state.arrivedAtPvz) arriveAtPvz();
-        pickUpFromPvz();
-        openEnvelope();
-        revealPin();
-      }
-      if (targetStage === 4) {
-        state.stage = 4;
-        state.activeChannel = 'DBO';
-        if (!state.cardActive) {
-          state.dboView = state.ppanVerified ? 'activate_doc' : 'activate_input';
-        }
-        render();
-        return;
-      }
-      if (targetStage === 5 && state.cardActive) {
-        state.stage = 5;
-        state.activeChannel = 'DBO';
-        state.dboView = 'active_card';
-        render();
-      }
-    }
-
-    // =========================================================================
-    // RENDER HELPERS
-    // =========================================================================
-    function badge(text, tone = 'neutral') {
-      const styles = {
-        neutral: 'bg-[var(--content)] text-[var(--muted-foreground)] border-[var(--border)]',
-        primary: 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent',
-        success: 'bg-emerald-500/15 text-[var(--success)] border-emerald-500/30',
-        warning: 'bg-amber-500/15 text-[var(--warning)] border-amber-500/30',
-        error: 'bg-rose-500/15 text-[var(--error)] border-rose-500/30'
-      };
-      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium border ${styles[tone] || styles.neutral}">${text}</span>`;
-    }
-
-    function renderHeader() {
-      const verifiedCount = Object.values(state.acVerified).filter(Boolean).length;
-      const isDark = document.documentElement.classList.contains('dark');
+    function renderHomeScreen() {
       return `
-        <header class="border-b border-[var(--border)] bg-[var(--card)] sticky top-0 z-20">
-          <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0 font-bold text-sm">
-                ДК
-              </div>
-              <div class="min-w-0">
-                <h1 class="text-sm sm:text-base font-semibold leading-tight truncate">
-                  Дополнительная дебетовая карта через ПВЗ (Дебетовый конвейер)
-                </h1>
-                <p class="text-xs text-[var(--muted-foreground)] truncate">
-                  Кликабельный прототип To-Be • ДБО → Центр эмиссии → Яндекс.Доставка (ПВЗ) → Активация и АСП
-                </p>
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2">
-              <button onclick="openModal('scope')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5">
-                <span>Границы / Out of Scope</span>
-                ${state.acVerified['AC-5'] ? '<span class="text-[var(--success)]">✓</span>' : ''}
-              </button>
-              <button onclick="openModal('declaration')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer flex items-center gap-1.5">
-                <span>Заявление (ПФ / АСП)</span>
-                ${state.signedDeclaration ? badge('Подписано', 'success') : badge('Черновик', 'neutral')}
-              </button>
-              <button onclick="setInspectorTab('ac')" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer">
-                AC: <span class="font-mono font-semibold text-[var(--primary)]">${verifiedCount}/10</span>
-              </button>
-              <button onclick="toggleTheme()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer" title="Переключить тему">
-                ${isDark ? '☀ Светлая' : '🌙 Темная'}
-              </button>
-              <button onclick="resetPrototype()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] hover:bg-[var(--content)] transition cursor-pointer text-[var(--muted-foreground)]">
-                Сбросить
-              </button>
-            </div>
-          </div>
-        </header>
-      `;
-    }
-
-    function renderStepper() {
-      const steps = [
-        { num: 1, title: 'Заявка в ДБО', sub: 'Авто-счет, без ПЭП' },
-        { num: 2, title: 'Центр эмиссии', sub: 'Конверт и ШК-1' },
-        { num: 3, title: 'ПВЗ Яндекс', sub: 'ШК-2, без паспорта' },
-        { num: 4, title: 'Активация в ДБО', sub: 'PPAN/PIN + АСП' },
-        { num: 5, title: 'Использование', sub: 'Привязана и активна' }
-      ];
-
-      return `
-        <div class="bg-[var(--card)] border-b border-[var(--border)]">
-          <div class="max-w-7xl mx-auto px-4 py-2.5">
-            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-              ${steps.map(s => {
-                const isCurrent = state.stage === s.num;
-                const isDone = (s.num === 1 && state.requestId && state.requestStatus !== 'CANCELLED' && state.stage > 1)
-                  || (s.num === 2 && state.handedToYandex && state.stage > 2)
-                  || (s.num === 3 && state.pickedUp && state.stage > 3)
-                  || (s.num === 4 && state.cardActive)
-                  || (s.num === 5 && state.cardActive);
-                const disabled = s.num === 5 && !state.cardActive;
-                return `
-                  <button
-                    onclick="${disabled ? '' : `jumpToStage(${s.num})`}"
-                    class="text-left px-3 py-2 rounded-xl border transition flex items-center gap-2.5 ${
-                      isCurrent
-                        ? 'border-[var(--primary)] bg-[var(--content)] shadow-sm'
-                        : isDone
-                          ? 'border-emerald-500/30 bg-[var(--background)] hover:border-[var(--primary)]'
-                          : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'
-                    } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}"
-                  >
-                    <div class="w-6 h-6 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${
-                      isDone
-                        ? 'bg-emerald-500 text-white'
-                        : isCurrent
-                          ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
-                          : 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]'
-                    }">
-                      ${isDone ? '✓' : s.num}
-                    </div>
-                    <div class="min-w-0">
-                      <div class="text-xs font-semibold truncate">${s.title}</div>
-                      <div class="text-xs text-[var(--muted-foreground)] truncate">${s.sub}</div>
-                    </div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderChannelSwitcher() {
-      const channels = [
-        { id: 'DBO', label: 'Мобильное ДБО', allowed: true },
-        { id: 'WEB_LK', label: 'Веб-ЛК', allowed: false },
-        { id: 'CC', label: 'Контакт-центр', allowed: false },
-        { id: 'OFFICE', label: 'Офис банка', allowed: false }
-      ];
-      return `
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-          <span class="text-xs font-medium text-[var(--muted-foreground)]">Проверка каналов (AC-2, AC-6):</span>
-          <div class="flex flex-wrap gap-1.5">
-            ${channels.map(c => `
-              <button onclick="switchChannel('${c.id}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${
-                state.activeChannel === c.id
-                  ? (c.allowed ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-transparent' : 'bg-rose-500/15 text-[var(--error)] border-rose-500/40')
-                  : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
-              }">
-                ${c.label} ${c.allowed ? '✓' : '✕'}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    function renderBlockedChannelScreen() {
-      const info = {
-        WEB_LK: {
-          title: 'Веб-интерфейс Личного кабинета (Веб-ЛК)',
-          desc: 'В рамках данного БТ оформление, отмена заявки и активация дополнительной дебетовой карты в Веб-ЛК не реализуются (Out of Scope).'
-        },
-        CC: {
-          title: 'Контакт-центр (КЦ)',
-          desc: 'Операторы КЦ не могут создавать/отменять заявки или инициировать активацию доп. карты по данному процессу. Клиент перенаправляется в мобильное ДБО.'
-        },
-        OFFICE: {
-          title: 'Офис банка (Фронт-офис)',
-          desc: 'Активация и подача/отмена заявки по процессу ПВЗ в офисах банка недоступны. Единственный поддерживаемый канал — мобильное ДБО.'
-        }
-      }[state.activeChannel];
-
-      return `
-        <div class="bg-[var(--card)] border border-rose-500/35 rounded-2xl p-6 text-center space-y-4 animate-fade">
-          <div class="w-12 h-12 mx-auto rounded-full bg-rose-500/15 text-[var(--error)] flex items-center justify-center text-xl font-bold">
-            ✕
-          </div>
-          <div class="space-y-1.5">
-            <div class="flex justify-center">${badge('AC-6 / Out of Scope подтвержден', 'error')}</div>
-            <h3 class="text-base font-semibold">${info.title}</h3>
-            <p class="text-xs text-[var(--muted-foreground)] max-w-md mx-auto leading-relaxed">${info.desc}</p>
-          </div>
-          <div class="bg-[var(--content)] border border-[var(--border)] rounded-xl p-3 text-left text-xs space-y-1 max-w-md mx-auto">
-            <div class="font-semibold">Правило БТ (раздел 5 и 6):</div>
-            <div class="text-[var(--muted-foreground)]">• Создание заявки, ее отмена и активация карты выполняются <strong>исключительно в ДБО</strong>.</div>
-            <div class="text-[var(--muted-foreground)]">• Ветки логики и ссылки на иные каналы полностью исключены.</div>
-          </div>
-          <button onclick="switchChannel('DBO')" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-            Вернуться в Мобильное ДБО
-          </button>
-        </div>
-      `;
-    }
-
-    function renderDboPhone(contentHtml) {
-      return `
-        <div class="max-w-[390px] mx-auto phone-frame rounded-[30px] border-4 border-[var(--border)] bg-[var(--card)] overflow-hidden relative">
-          <div class="px-5 py-2 bg-[var(--content)] border-b border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-            <span class="font-mono font-semibold">15:57</span>
-            <span class="font-semibold text-[var(--foreground)]">Мобильное ДБО</span>
-            <span class="text-xs">5G • 94%</span>
-          </div>
-
-          ${state.pushBanner ? `
-            <div class="mx-3 mt-2.5 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--primary)] shadow-md animate-fade">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="text-xs font-semibold text-[var(--primary)]">${escapeHtml(state.pushBanner.title)}</div>
-                  <div class="text-xs text-[var(--foreground)] mt-0.5 leading-snug">${escapeHtml(state.pushBanner.text)}</div>
-                </div>
-                <button onclick="state.pushBanner=null; render();" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer px-1">✕</button>
-              </div>
-            </div>
-          ` : ''}
-
-          <div class="p-4 min-h-[500px] flex flex-col justify-between">
-            ${contentHtml}
-          </div>
-
-          ${state.cancelModalOpen ? `
-            <div class="absolute inset-0 bg-black/55 flex items-end sm:items-center justify-center p-4 z-10 animate-fade">
-              <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 w-full space-y-3 shadow-xl">
-                <h4 class="text-sm font-semibold">Отменить заявку ${state.requestId}?</h4>
-                <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                  Заявка была создана в ДБО (проверка канала: <span class="font-mono">DBO</span>). После отмены выпуск дополнительной карты будет прекращен.
-                </p>
-                <div class="flex gap-2 pt-1">
-                  <button onclick="closeCancelModal()" class="flex-1 py-2 rounded-xl text-xs font-medium border border-[var(--border)] bg-[var(--content)] cursor-pointer">
-                    Оставить
-                  </button>
-                  <button onclick="confirmCancelOrder()" class="flex-1 py-2 rounded-xl text-xs font-semibold bg-rose-600 text-white cursor-pointer hover:opacity-90">
-                    Отменить заявку
-                  </button>
-                </div>
-              </div>
-            </div>
-          ` : ''}
-        </div>
-      `;
-    }
-
-    function renderDboHome() {
-      return `
-        <div class="space-y-4 animate-fade">
+        <div class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-20 space-y-4 anim-slide">
           <div class="flex items-center justify-between">
-            <div>
-              <div class="text-xs text-[var(--muted-foreground)]">Добрый день,</div>
-              <div class="text-sm font-semibold">${CLIENT.shortName}</div>
-            </div>
-            ${badge('ДБО • Авторизован', 'success')}
-          </div>
-
-          <div class="bank-card-surface rounded-2xl p-4 space-y-3">
-            <div class="flex items-start justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center font-semibold text-sm">ИИ</div>
               <div>
-                <div class="text-xs opacity-75">Расчетный счет договора ${CLIENT.accountShort}</div>
-                <div class="text-xl font-bold tracking-tight mt-0.5">${formatRub(state.balance)}</div>
-              </div>
-              <span class="px-2 py-0.5 rounded-md bg-white/15 text-xs font-semibold">МИР</span>
-            </div>
-            <div class="pt-2 border-t border-white/15 flex items-center justify-between text-xs opacity-85">
-              <span>Основная карта •••• ${CLIENT.mainCardLast4}</span>
-              <span class="font-mono">${CLIENT.contractNumber.slice(-7)}</span>
-            </div>
-          </div>
-
-          <div class="p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--content)] space-y-2.5">
-            <div>
-              <div class="text-sm font-semibold">Дополнительная дебетовая карта</div>
-              <div class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug">
-                К вашему счету ${CLIENT.accountShort} • Доставка в ПВЗ Яндекс.Доставки • Без курьера
+                <div class="text-sm font-semibold leading-tight">${CLIENT.name}</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Счет договора ${CLIENT.accountShort}</div>
               </div>
             </div>
-            <div class="flex flex-wrap gap-1.5">
-              ${badge('0 ₽ выпуск', 'success')}
-              ${badge('ПВЗ Яндекса', 'neutral')}
-              ${badge('ПЭП при активации', 'neutral')}
-            </div>
-            <button onclick="startOrderForm()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-              Оформить доп. карту в ПВЗ →
-            </button>
-          </div>
-
-          <div class="space-y-2">
-            <div class="text-xs font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">Последние операции</div>
-            ${state.transactions.slice(0, 2).map(tx => `
-              <div class="flex items-center justify-between py-2 border-b border-[var(--border)] text-xs">
-                <div>
-                  <div class="font-medium">${escapeHtml(tx.title)}</div>
-                  <div class="text-[var(--muted-foreground)]">${escapeHtml(tx.card)} • ${tx.time}</div>
-                </div>
-                <div class="font-mono font-semibold ${tx.amount > 0 ? 'text-[var(--success)]' : ''}">
-                  ${tx.amount > 0 ? '+' : ''}${formatRub(tx.amount)}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-        <div class="pt-3 text-center text-xs text-[var(--muted-foreground)]">
-          Этап 1 (To-Be): Инициация выпуска доп. карты доступна только в ДБО
-        </div>
-      `;
-    }
-
-    function renderDboOrderForm() {
-      return `
-        <div class="space-y-3.5 animate-fade">
-          <div class="flex items-center gap-2">
-            <button onclick="state.dboView='home'; render();" class="px-2 py-1 rounded-lg border border-[var(--border)] text-xs cursor-pointer hover:bg-[var(--content)]">←</button>
-            <div class="text-sm font-semibold">Заявка на доп. карту</div>
-          </div>
-
-          <div class="p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-1">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-semibold text-[var(--success)]">Счет договора определен автоматически</span>
-              ${badge('AC-1', 'success')}
-            </div>
-            <div class="text-xs font-mono font-medium">${CLIENT.accountNumber}</div>
-            <div class="text-xs text-[var(--muted-foreground)]">
-              Договор ${CLIENT.contractNumber}. Отдельный шаг выбора счета клиентом исключен.
+            <div class="flex items-center gap-1.5">
+              <button onclick="toggleTheme()" class="w-9 h-9 rounded-full bg-[var(--content)] border border-[var(--border)] flex items-center justify-center text-sm cursor-pointer" title="Сменить тему">${document.documentElement.classList.contains('dark') ? '☀' : '🌙'}</button>
+              <button onclick="showToast('Новых уведомлений нет')" class="w-9 h-9 rounded-full bg-[var(--content)] border border-[var(--border)] flex items-center justify-center text-sm cursor-pointer">🔔</button>
             </div>
           </div>
 
-          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs space-y-1">
-            <div class="text-[var(--muted-foreground)]">Продукт</div>
-            <div class="font-semibold">${CLIENT.productName}</div>
-            <div class="text-[var(--muted-foreground)]">${CLIENT.tariffName}</div>
-          </div>
-
-          <div class="space-y-2">
-            <div class="text-xs font-semibold">Выберите ПВЗ Яндекс.Доставки</div>
-            <div class="space-y-1.5">
-              ${PVZ_POINTS.map(p => {
-                const sel = state.selectedPvzId === p.id;
-                return `
-                  <button onclick="selectPvz('${p.id}')" class="w-full text-left p-2.5 rounded-xl border transition cursor-pointer ${
-                    sel ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]'
-                  }">
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-semibold">${p.name}</span>
-                      <span class="text-xs text-[var(--muted-foreground)]">${p.distance}</span>
-                    </div>
-                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${p.address}</div>
-                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${p.hours} • Срок: ${p.eta}</div>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)] leading-snug">
-            <strong class="text-[var(--foreground)]">Без подписания на этом этапе:</strong> Заявление на доп. карту подписывается ПЭП/АСП позже — при активации полученной карты в ДБО.
-          </div>
-        </div>
-
-        <div class="pt-3 space-y-2">
-          <button onclick="submitOrder()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-            Оформить заявку
-          </button>
-        </div>
-      `;
-    }
-
-    function renderDboOrderCreated() {
-      const pvz = getSelectedPvz();
-      return `
-        <div class="space-y-3.5 animate-fade">
-          <div class="flex items-center justify-between">
-            <div class="text-sm font-semibold">Заявка ${state.requestId}</div>
-            ${badge('Создана в ДБО', 'success')}
-          </div>
-
-          <div class="p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--content)] space-y-2.5 text-xs">
-            <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">Счет договора (авто):</span>
-              <span class="font-mono font-semibold">${CLIENT.accountShort}</span>
-            </div>
-            <div class="flex justify-between gap-2">
-              <span class="text-[var(--muted-foreground)] shrink-0">Пункт выдачи:</span>
-              <span class="font-medium text-right">${pvz.name}</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">Подписание Заявления:</span>
-              <span class="text-[var(--warning)] font-medium">На этапе активации</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-[var(--muted-foreground)]">Привязка карты:</span>
-              <span class="text-[var(--muted-foreground)] font-medium">Не выполнена (AC-4)</span>
-            </div>
-          </div>
-
-          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs space-y-1.5">
-            <div class="font-semibold">Что происходит дальше?</div>
-            <div class="text-[var(--muted-foreground)] leading-relaxed">
-              1. Центр эмиссии изготовит карту и запечатает в конверт без привязки к счету.<br/>
-              2. Яндекс.Доставка доставит конверт в выбранный ПВЗ и пришлет ШК получения.<br/>
-              3. После получения вы активируете карту здесь, в ДБО.
-            </div>
-          </div>
-
-          <div class="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs flex items-center justify-between gap-2">
-            <span class="text-[var(--muted-foreground)]">Передумали? Можно отменить заявку (AC-2):</span>
-            <button onclick="openCancelModal()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-[var(--error)] border border-rose-500/40 bg-[var(--card)] cursor-pointer hover:bg-rose-500/10 shrink-0">
-              Отменить заявку
-            </button>
-          </div>
-        </div>
-
-        <div class="pt-3 space-y-2">
-          <button onclick="goToStage2()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-            Перейти к Этапу 2: Центр эмиссии →
-          </button>
-        </div>
-      `;
-    }
-
-    function renderDboOrderCancelled() {
-      return `
-        <div class="space-y-4 text-center py-6 animate-fade">
-          <div class="w-12 h-12 mx-auto rounded-full bg-amber-500/15 text-[var(--warning)] flex items-center justify-center text-xl font-bold">
-            ↺
-          </div>
-          <div class="space-y-1">
-            <div class="flex justify-center">${badge('AC-2 проверен: отмена в ДБО', 'success')}</div>
-            <h3 class="text-sm font-semibold pt-1">Заявка ${state.requestId} отменена</h3>
-            <p class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-              Сценарий отмены отработал корректно для заявки, созданной в ДБО. Вы можете оформить новую заявку, чтобы пройти весь сквозной путь до активации.
-            </p>
-          </div>
-          <button onclick="startOrderForm()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-            Оформить новую заявку →
-          </button>
-        </div>
-        <div></div>
-      `;
-    }
-
-    function renderDboActivateInput() {
-      return `
-        <div class="space-y-3.5 animate-fade">
-          <div class="flex items-center justify-between">
-            <div class="text-sm font-semibold">Активация доп. карты</div>
-            ${badge('Только ДБО (AC-6)', 'primary')}
-          </div>
-
-          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs space-y-1">
-            <div class="font-semibold">Шаг 1 из 3: Проверка реквизитов карты</div>
-            <div class="text-[var(--muted-foreground)] leading-snug">
-              Введите номер карты и PIN-код из полученного конверта. ДБО преобразует номер карты в <span class="font-mono font-semibold text-[var(--foreground)]">PPAN</span> перед передачей в Дебетовый конвейер.
-            </div>
+          <div class="p-4 rounded-2xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+            <div class="text-xs text-[var(--muted-foreground)]">Общий баланс счета ${CLIENT.accountShort}</div>
+            <div class="text-2xl font-bold tracking-tight">${formatRub(state.balance)}</div>
           </div>
 
           <div class="space-y-2.5">
-            <div>
-              <label class="block text-xs font-medium mb-1">Номер карты (PAN)</label>
-              <input
-                id="panInput"
-                type="text"
-                maxlength="19"
-                value="${escapeHtml(state.inputPan)}"
-                oninput="state.inputPan = formatPanInput(this.value); this.value = state.inputPan;"
-                placeholder="2200 7004 8319 5642"
-                class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-sm font-mono focus:outline-none focus:border-[var(--primary)]"
-              />
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium mb-1">PIN-код из конверта</label>
-              <input
-                id="pinInput"
-                type="text"
-                maxlength="4"
-                value="${escapeHtml(state.inputPin)}"
-                oninput="state.inputPin = this.value.replace(/\\D/g,'').slice(0,4); this.value = state.inputPin;"
-                placeholder="4829"
-                class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-sm font-mono tracking-widest focus:outline-none focus:border-[var(--primary)]"
-              />
-            </div>
-
-            <div class="flex flex-wrap gap-1.5">
-              <button onclick="autofillCardDetails()" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] cursor-pointer">
-                Вставить данные из конверта
-              </button>
-              <button onclick="fillWrongPin()" class="px-2.5 py-1 rounded-lg text-xs border border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)] hover:border-rose-500/40 cursor-pointer">
-                Тест: неверный PIN
-              </button>
-            </div>
-
-            ${state.verifyError ? `
-              <div class="p-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-[var(--error)]">
-                ${escapeHtml(state.verifyError)}
-              </div>
-            ` : ''}
-          </div>
-
-          <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-xs text-[var(--muted-foreground)]">
-            Подсказка конверта: PAN <span class="font-mono text-[var(--foreground)]">${PHYSICAL_CARD.pan}</span>, PIN <span class="font-mono text-[var(--foreground)]">${PHYSICAL_CARD.pin}</span>
-          </div>
-        </div>
-
-        <div class="pt-3">
-          <button onclick="verifyPanAndPin()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-            Проверить PPAN и PIN →
-          </button>
-        </div>
-      `;
-    }
-
-    function renderDboActivateDoc() {
-      const allChecked = Object.values(state.confirmChecks).every(Boolean);
-      const checks = [
-        { k: 'c1', text: 'Распространение условий Договора № ' + CLIENT.contractNumber + ' на доп. карту' },
-        { k: 'c2', text: 'Проведение расчетов через банковский счет Договора ' + CLIENT.accountShort },
-        { k: 'c3', text: 'Ответственность клиента за все операции по дополнительной карте' },
-        { k: 'c4', text: 'Выпуск и размещение реквизитов карты в Интернет-Банке / Мобильном Банке' }
-      ];
-
-      return `
-        <div class="space-y-3 animate-fade">
-          <div class="flex items-center justify-between">
-            <div class="text-sm font-semibold">Заявление на доп. карту</div>
-            ${badge('Шаг 2 из 3', 'primary')}
-          </div>
-
-          <div class="p-2.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 text-xs flex items-center justify-between">
-            <span class="text-[var(--success)] font-medium">✓ PPAN и PIN проверены в ДК</span>
-            <span class="font-mono text-xs text-[var(--muted-foreground)]">${PHYSICAL_CARD.ppan.slice(0, 11)}…</span>
-          </div>
-
-          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2 text-xs">
-            <div>
-              <div class="font-semibold leading-snug">Заявление о предоставлении и обслуживании дополнительной расчетной дебетовой карты</div>
-              <div class="font-mono text-[var(--muted-foreground)] mt-0.5">ADDITIONAL_CARD_DECLARATION.docx</div>
-            </div>
-            <div class="grid grid-cols-2 gap-1.5 pt-2 border-t border-[var(--border)]">
-              <div><span class="text-[var(--muted-foreground)]">Клиент:</span><br/><strong>${CLIENT.shortName}</strong></div>
-              <div><span class="text-[var(--muted-foreground)]">Счет:</span><br/><strong class="font-mono">${CLIENT.accountShort}</strong></div>
-              <div><span class="text-[var(--muted-foreground)]">Договор:</span><br/><strong class="font-mono">${CLIENT.contractNumber.slice(-7)}</strong></div>
-              <div><span class="text-[var(--muted-foreground)]">Карта:</span><br/><strong class="font-mono">•••• ${PHYSICAL_CARD.last4}</strong></div>
-            </div>
-            <button onclick="openModal('declaration')" class="w-full py-1.5 rounded-lg border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer transition">
-              Открыть полный текст Заявления (ПФ)
-            </button>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="text-xs font-semibold">Обязательные подтверждения:</div>
-            ${checks.map(c => `
-              <label class="flex items-start gap-2 text-xs cursor-pointer select-none">
-                <input type="checkbox" ${state.confirmChecks[c.k] ? 'checked' : ''} onchange="toggleConfirmCheck('${c.k}')" class="mt-0.5 accent-[var(--primary)]" />
-                <span class="text-[var(--muted-foreground)] leading-snug">${c.text}</span>
-              </label>
-            `).join('')}
-          </div>
-        </div>
-
-        <div class="pt-3 space-y-1.5">
-          <button
-            onclick="proceedToOtp()"
-            ${allChecked ? '' : 'disabled'}
-            class="w-full py-2.5 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition ${allChecked ? 'cursor-pointer hover:opacity-90' : 'opacity-40 cursor-not-allowed'}"
-          >
-            Подписать ПЭП (получить SMS-код) →
-          </button>
-        </div>
-      `;
-    }
-
-    function renderDboActivateOtp() {
-      return `
-        <div class="space-y-4 animate-fade">
-          <div class="flex items-center justify-between">
-            <div class="text-sm font-semibold">Подписание ПЭП / АСП</div>
-            ${badge('Шаг 3 из 3', 'primary')}
-          </div>
-
-          <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] text-xs space-y-1">
-            <div>SMS-код отправлен на номер <strong class="font-mono">${CLIENT.phoneMasked}</strong></div>
-            <div class="text-[var(--muted-foreground)] leading-snug">
-              Вводом кода вы подписываете Заявление аналогом собственноручной подписи (АСП) с фиксацией даты/времени и хэша SHA-256.
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <label class="block text-xs font-medium">Код подтверждения из SMS</label>
-            <input
-              type="text"
-              maxlength="6"
-              value="${escapeHtml(state.inputOtp)}"
-              oninput="state.inputOtp = this.value.replace(/\\D/g,'').slice(0,6); this.value = state.inputOtp;"
-              placeholder="6 цифр"
-              class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-center text-lg font-mono tracking-[0.35em] focus:outline-none focus:border-[var(--primary)]"
-            />
-            <div class="flex items-center justify-between text-xs">
-              <span class="text-[var(--muted-foreground)]">SMS-код в симуляторе: <strong class="font-mono text-[var(--foreground)]">${state.generatedOtp}</strong></span>
-              <button onclick="autofillOtp()" class="text-[var(--primary)] font-medium hover:underline cursor-pointer">Подставить</button>
-            </div>
-            ${state.otpError ? `
-              <div class="p-2.5 rounded-xl border border-rose-500/40 bg-rose-500/10 text-xs text-[var(--error)]">
-                ${escapeHtml(state.otpError)}
-              </div>
-            ` : ''}
-          </div>
-
-          <div class="p-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-[var(--muted-foreground)]">
-            <strong class="text-[var(--foreground)]">Отложенная привязка (AC-10):</strong> карта все еще <span class="font-mono">UNBOUND</span>. Привязка к счету и активация произойдут строго после успешного АСП.
-          </div>
-        </div>
-
-        <div class="pt-3">
-          <button onclick="submitOtpAndActivate()" class="w-full py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer hover:opacity-90 transition">
-            Подписать АСП и активировать карту
-          </button>
-        </div>
-      `;
-    }
-
-    function renderDboActiveCard() {
-      return `
-        <div class="space-y-3.5 animate-fade">
-          <div class="flex items-center justify-between">
-            <div class="text-sm font-semibold">Карта активирована!</div>
-            ${badge('ACTIVE • Привязана', 'success')}
-          </div>
-
-          <div class="bank-card-surface rounded-2xl p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <span class="text-xs opacity-80">Дополнительная карта</span>
-              <span class="px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 text-xs font-semibold">АКТИВНА</span>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Карты к счету</span>
+              ${state.orderStatus === 'none' || state.orderStatus === 'cancelled' ? `
+                <button onclick="go('order')" class="text-xs font-semibold text-[var(--primary)] cursor-pointer hover:underline">+ Доп. карта</button>
+              ` : ''}
             </div>
-            <div class="font-mono text-base tracking-wider font-semibold">${PHYSICAL_CARD.pan}</div>
-            <div class="flex items-end justify-between pt-1">
-              <div>
-                <div class="text-xs opacity-70">Общий счет ${CLIENT.accountShort}</div>
+
+            <div class="card-main rounded-2xl p-4 space-y-5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs opacity-80">Основная дебетовая</span>
+                <span class="px-2 py-0.5 rounded bg-white/15 text-xs font-semibold">МИР</span>
+              </div>
+              <div class="flex items-end justify-between">
+                <div>
+                  <div class="font-mono text-sm tracking-wider">•••• ${CLIENT.mainCardLast4}</div>
+                  <div class="text-xs opacity-75 mt-0.5">Активна</div>
+                </div>
                 <div class="text-base font-bold">${formatRub(state.balance)}</div>
               </div>
-              <div class="text-right text-xs opacity-85 font-mono">
-                ${PHYSICAL_CARD.expiry} • МИР
-              </div>
             </div>
-          </div>
 
-          <button onclick="openModal('declaration')" class="w-full text-left p-3 rounded-xl border border-emerald-500/35 bg-emerald-500/10 hover:border-emerald-500 transition cursor-pointer">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-[var(--success)]">✓ Заявление подписано АСП и в архиве</span>
-              <span class="text-[var(--primary)] font-medium">Открыть →</span>
-            </div>
-            <div class="font-mono text-xs text-[var(--muted-foreground)] mt-1 truncate">
-              SHA-256: ${state.signedDeclaration ? state.signedDeclaration.sha256.slice(0, 28) + '…' : ''}
-            </div>
-          </button>
-
-          <div class="space-y-1.5">
-            <div class="text-xs font-semibold">Тест расходной операции (Этап 5):</div>
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="simulatePurchase('Кофейня Surf Coffee', 450)" class="p-2 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer transition">
-                ☕ Кофе • 450 ₽
-              </button>
-              <button onclick="simulatePurchase('Озон Маркетплейс', 2890)" class="p-2 rounded-xl border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer transition">
-                🛍 Покупка • 2 890 ₽
-              </button>
-            </div>
-          </div>
-
-          <div class="space-y-1.5">
-            <div class="text-xs font-semibold text-[var(--muted-foreground)]">История по счету ${CLIENT.accountShort}</div>
-            <div class="max-h-32 overflow-y-auto scrollbar-thin space-y-1 pr-1">
-              ${state.transactions.map(tx => `
-                <div class="flex items-center justify-between py-1.5 border-b border-[var(--border)] text-xs">
-                  <div class="min-w-0 pr-2">
-                    <div class="font-medium truncate">${escapeHtml(tx.title)}</div>
-                    <div class="text-[var(--muted-foreground)] truncate">${escapeHtml(tx.card)} • ${tx.time}</div>
+            ${state.orderStatus === 'active' ? `
+              <button onclick="go('card_detail')" class="w-full text-left card-additional rounded-2xl p-4 space-y-5 cursor-pointer hover:opacity-95 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs opacity-85">Дополнительная карта</span>
+                  <span class="px-2 py-0.5 rounded bg-white/20 text-xs font-semibold">МИР</span>
+                </div>
+                <div class="flex items-end justify-between">
+                  <div>
+                    <div class="font-mono text-sm tracking-wider">•••• ${CARD.last4}</div>
+                    <div class="text-xs opacity-85 mt-0.5">Активна • Нажмите для деталей</div>
                   </div>
-                  <div class="font-mono font-semibold shrink-0 ${tx.amount > 0 ? 'text-[var(--success)]' : ''}">
-                    ${tx.amount > 0 ? '+' : ''}${formatRub(tx.amount)}
+                  <div class="text-xs font-medium bg-white/15 px-2.5 py-1 rounded-lg">Открыть →</div>
+                </div>
+              </button>
+            ` : state.orderStatus === 'preparing' || state.orderStatus === 'in_pvz' ? `
+              <button onclick="go('tracking')" class="w-full text-left p-3.5 rounded-2xl border border-[var(--primary)] bg-[var(--content)] flex items-center justify-between gap-3 cursor-pointer hover:opacity-95 transition">
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-11 h-8 rounded-lg card-pending flex items-center justify-center text-xs font-bold shrink-0">МИР</div>
+                  <div class="min-w-0">
+                    <div class="text-xs font-semibold truncate">Дополнительная карта</div>
+                    <div class="text-xs ${state.orderStatus === 'in_pvz' ? 'text-[var(--success)] font-medium' : 'text-[var(--muted-foreground)]'} truncate">
+                      ${state.orderStatus === 'in_pvz' ? 'Ждет в ПВЗ • Показать штрих-код' : 'Готовится к доставке в ПВЗ'}
+                    </div>
+                  </div>
+                </div>
+                <span class="text-[var(--primary)] text-sm font-bold">›</span>
+              </button>
+            ` : `
+              <button onclick="go('order')" class="w-full text-left p-3.5 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] transition cursor-pointer flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-lg font-semibold shrink-0">+</div>
+                  <div>
+                    <div class="text-sm font-semibold">Оформить доп. карту</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Бесплатно • Доставка в ПВЗ Яндекс</div>
+                  </div>
+                </div>
+                <span class="text-[var(--muted-foreground)] text-base">›</span>
+              </button>
+            `}
+          </div>
+
+          <div class="space-y-2 pt-1">
+            <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Последние операции</div>
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--border)]">
+              ${state.history.slice(0, 4).map(h => `
+                <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-medium truncate">${esc(h.title)}</div>
+                    <div class="text-xs text-[var(--muted-foreground)] truncate">${esc(h.sub)}</div>
+                  </div>
+                  <div class="text-xs font-semibold font-mono shrink-0 ${h.amount > 0 ? 'text-[var(--success)]' : ''}">
+                    ${h.amount > 0 ? '+' : '−'}${formatRub(h.amount)}
                   </div>
                 </div>
               `).join('')}
             </div>
           </div>
         </div>
-        <div class="pt-2 text-center text-xs text-[var(--success)] font-medium">
-          Сквозной процесс (Этапы 1–5) завершен успешно
-        </div>
       `;
     }
 
-    function renderStage2Workbench() {
-      const pvz = getSelectedPvz();
+    function renderOrderScreen() {
       return `
-        <div class="space-y-4 animate-fade">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex-1 flex flex-col overflow-hidden anim-slide">
+          <div class="px-4 py-3 flex items-center gap-3 border-b border-[var(--border)] shrink-0">
+            <button onclick="go('home')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+            <div class="text-sm font-semibold">Дополнительная карта</div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+            <div class="card-additional rounded-2xl p-4 space-y-6">
+              <div class="flex justify-between items-center">
+                <span class="text-xs opacity-85">Дополнительная дебетовая</span>
+                <span class="px-2 py-0.5 rounded bg-white/20 text-xs font-semibold">МИР</span>
+              </div>
               <div>
-                <div class="text-xs text-[var(--muted-foreground)]">Этап 2 • Внешний и эмиссионный контур</div>
-                <h2 class="text-base font-semibold">Центр эмиссии → Передача в Яндекс.Доставку</h2>
-              </div>
-              ${badge('Привязка карты: ВЫКЛ (AC-4)', 'warning')}
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div class="p-3.5 rounded-xl border border-[var(--border)] envelope-surface space-y-3">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold">Конверт отправления</span>
-                  ${state.envelopeManufactured ? badge('Сформирован', 'success') : badge('Ожидает эмиссии', 'neutral')}
-                </div>
-
-                <div class="bank-card-unlinked rounded-xl p-3 space-y-2 opacity-95">
-                  <div class="flex justify-between items-center text-xs">
-                    <span class="opacity-80">Пластик в конверте</span>
-                    <span class="px-1.5 py-0.5 rounded bg-black/30 font-mono text-xs">UNBOUND</span>
-                  </div>
-                  <div class="font-mono text-sm tracking-wider">2200 7004 •••• 5642</div>
-                  <div class="text-xs opacity-75">Не привязана к клиенту и счету договора</div>
-                </div>
-
-                <div class="text-xs text-[var(--muted-foreground)] space-y-1">
-                  <div>• Получатель ПВЗ: <strong class="text-[var(--foreground)]">${pvz.name}</strong></div>
-                  <div>• Состав прочих данных из центра эмиссии: <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--warning)] font-mono font-semibold">TBD</span></div>
-                </div>
-              </div>
-
-              <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-3 flex flex-col justify-between">
-                <div class="space-y-2">
-                  <div class="flex items-center justify-between text-xs">
-                    <span class="font-semibold">ШК логистики (ШК-1)</span>
-                    ${badge('AC-3 Изоляция', 'primary')}
-                  </div>
-                  ${state.envelopeManufactured ? `
-                    <div class="flex justify-center py-1">
-                      ${renderBarcodeSVG(PHYSICAL_CARD.logisticsBarcode)}
-                    </div>
-                  ` : `
-                    <div class="h-20 rounded-xl border border-dashed border-[var(--border)] flex items-center justify-center text-xs text-[var(--muted-foreground)]">
-                      ШК Яндекса наносится при формировании конверта
-                    </div>
-                  `}
-                </div>
-
-                <div class="p-2.5 rounded-xl border border-rose-500/30 bg-rose-500/10 text-xs space-y-1">
-                  <div class="font-semibold text-[var(--error)]">⛔ Барьер Дебетового конвейера</div>
-                  <div class="text-[var(--muted-foreground)] leading-snug">
-                    ШК <span class="font-mono">${PHYSICAL_CARD.logisticsBarcode}</span> принадлежит Яндекс.Доставке и <strong>НЕ передается</strong> в Дебетовый конвейер.
-                  </div>
-                </div>
+                <div class="text-sm font-semibold">0 ₽ выпуск и обслуживание</div>
+                <div class="text-xs opacity-80 mt-0.5">К вашему счету ${CLIENT.accountShort}</div>
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--border)]">
-              <div class="flex flex-wrap gap-2">
-                ${!state.envelopeManufactured ? `
-                  <button onclick="manufactureEnvelope()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-                    1. Изготовить карту и нанести ШК Яндекса
-                  </button>
-                ` : !state.handedToYandex ? `
-                  <button onclick="handOverToYandex()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-                    2. Передать конверт в Яндекс.Доставку →
-                  </button>
-                ` : `
-                  <button onclick="arriveAtPvz()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer hover:opacity-90 transition">
-                    Доставить конверт в ПВЗ (Этап 3) →
-                  </button>
-                `}
+            <div class="p-3.5 rounded-2xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-between">
+              <div>
+                <div class="text-xs text-[var(--muted-foreground)]">Счет договора</div>
+                <div class="text-xs font-semibold font-mono mt-0.5">${CLIENT.accountNumber}</div>
+              </div>
+              <span class="text-xs text-[var(--success)] font-medium">✓ Привязан</span>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-sm font-semibold">Куда доставить карту?</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Выберите удобный ПВЗ Яндекс.Доставки</div>
+
+              <div class="h-24 rounded-2xl border border-[var(--border)] bg-[var(--content)] pvz-map-bg relative overflow-hidden flex items-center justify-center">
+                <div class="flex items-center gap-4">
+                  ${PVZ_LIST.map(p => {
+                    const active = state.selectedPvzId === p.id;
+                    return `
+                      <button onclick="selectPvz('${p.id}')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition cursor-pointer shadow-sm ${
+                        active ? 'bg-[var(--primary)] text-[var(--primary-foreground)] scale-105' : 'bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)]'
+                      }">
+                        📍 ${p.badge}
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
               </div>
 
-              <button onclick="jumpToStage(1)" class="px-3 py-2 rounded-xl text-xs font-medium border border-[var(--border)] hover:bg-[var(--content)] cursor-pointer">
-                ← К заявке в ДБО
-              </button>
+              <div class="space-y-2">
+                ${PVZ_LIST.map(p => {
+                  const sel = state.selectedPvzId === p.id;
+                  return `
+                    <button onclick="selectPvz('${p.id}')" class="w-full text-left p-3 rounded-2xl border transition cursor-pointer ${
+                      sel ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)] bg-[var(--card)]'
+                    }">
+                      <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-semibold">${p.title}</span>
+                        <span class="text-xs font-medium text-[var(--primary)]">${p.eta}</span>
+                      </div>
+                      <div class="text-xs text-[var(--muted-foreground)] mt-0.5">${p.code} • ${p.hours}</div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
             </div>
+
+            <div class="p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Подписывать заявление сейчас не нужно — вы подпишете его SMS-кодом при активации карты после получения в ПВЗ.
+            </div>
+          </div>
+
+          <div class="p-4 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
+            <button onclick="createOrder()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
+              Оформить заявку
+            </button>
           </div>
         </div>
       `;
     }
 
-    function renderStage3Workbench() {
-      const pvz = getSelectedPvz();
+    function renderTrackingScreen() {
+      const pvz = getPvz();
+      const inPvz = state.orderStatus === 'in_pvz';
+
       return `
-        <div class="space-y-4 animate-fade">
-          <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <div class="text-xs text-[var(--muted-foreground)]">Этап 3 • ${pvz.name}</div>
-                <h2 class="text-base font-semibold">Доставка и получение конверта в ПВЗ</h2>
-              </div>
-              ${badge('Проверка паспорта: НЕТ', 'warning')}
+        <div class="flex-1 flex flex-col overflow-hidden anim-slide">
+          <div class="px-4 py-3 flex items-center gap-3 border-b border-[var(--border)] shrink-0">
+            <button onclick="go('home')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+            <div>
+              <div class="text-sm font-semibold leading-tight">Доставка карты</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Заявка ${state.orderId}</div>
             </div>
+          </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-2">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold">ШК-1 (Логистический)</span>
-                  ${badge('На конверте', 'neutral')}
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+            ${inPvz ? `
+              <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 space-y-3 text-center">
+                <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 text-[var(--success)] text-xs font-semibold">
+                  ✓ Карта ждет вас в ПВЗ
                 </div>
-                <div class="flex justify-center">${renderBarcodeSVG(PHYSICAL_CARD.logisticsBarcode)}</div>
-                <div class="text-xs text-[var(--muted-foreground)]">Нанесен в центре эмиссии для перевозки. В ДК не передается.</div>
+                <div class="text-xs text-[var(--muted-foreground)]">Покажите этот штрих-код сотруднику пункта выдачи</div>
+                ${renderBarcode(CARD.pickupBarcode)}
+                <button onclick="shareBarcode()" class="w-full py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] text-xs font-semibold cursor-pointer hover:border-[var(--primary)] transition">
+                  Поделиться штрих-кодом
+                </button>
               </div>
 
-              <div class="p-3 rounded-xl border border-[var(--primary)] bg-[var(--content)] space-y-2">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="font-semibold text-[var(--primary)]">ШК-2 (Для получения в ПВЗ)</span>
-                  ${badge('Другой ШК!', 'primary')}
-                </div>
-                <div class="flex justify-center">${renderBarcodeSVG(PHYSICAL_CARD.pickupBarcode)}</div>
-                <div class="text-xs text-[var(--muted-foreground)]">Отличается от ШК-1. Предъявляется на выдаче в ПВЗ.</div>
-              </div>
-            </div>
-
-            ${!state.pickedUp ? `
-              <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-3">
-                <div class="text-xs font-semibold">Кто приходит в ПВЗ с ШК получения (${PHYSICAL_CARD.pickupBarcode})?</div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button onclick="setPickupPerson('client')" class="p-3 rounded-xl border text-left transition cursor-pointer ${
-                    state.pickupPerson === 'client' ? 'border-[var(--primary)] bg-[var(--content)]' : 'border-[var(--border)]'
-                  }">
-                    <div class="text-xs font-semibold">Сам клиент (Иванов И.И.)</div>
-                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Стандартный сценарий получения</div>
-                  </button>
-                  <button onclick="setPickupPerson('third_party')" class="p-3 rounded-xl border text-left transition cursor-pointer ${
-                    state.pickupPerson === 'third_party' ? 'border-amber-500 bg-amber-500/10' : 'border-[var(--border)]'
-                  }">
-                    <div class="text-xs font-semibold">Третье лицо (Петров П.П.)</div>
-                    <div class="text-xs text-[var(--muted-foreground)] mt-0.5">Тест ИБ: выдача без проверки личности</div>
-                  </button>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <button onclick="pickUpFromPvz()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
-                    Предъявить ШК-2 и получить конверт (без паспорта)
-                  </button>
-                  <span class="text-xs text-[var(--muted-foreground)]">Срок хранения / переотправка — вне ДК (AC-5)</span>
+              <div class="p-3.5 rounded-2xl bg-[var(--content)] border border-[var(--border)] space-y-2 text-xs">
+                <div class="font-semibold">Как получить карту в ПВЗ</div>
+                <div class="text-[var(--muted-foreground)] leading-relaxed">
+                  • Паспорт не нужен — забрать конверт может любой человек по этому штрих-коду.<br/>
+                  • До активации в приложении карта полностью неактивна и защищена.
                 </div>
               </div>
             ` : `
-              <div class="p-3.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-2.5">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <div class="text-xs font-semibold text-[var(--success)]">
-                    ✓ Конверт выдан в ПВЗ (${state.pickupPerson === 'client' ? 'Клиент Иванов И.И.' : 'Третье лицо Петров П.П.'})
+              <div class="p-4 rounded-2xl bg-[var(--content)] border border-[var(--border)] space-y-3">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-lg">📦</div>
+                  <div>
+                    <div class="text-sm font-semibold">Заявка оформлена</div>
+                    <div class="text-xs text-[var(--muted-foreground)]">Готовим карту и передаем в Яндекс.Доставку</div>
                   </div>
-                  ${badge('Паспорт не проверялся', 'warning')}
                 </div>
 
-                ${state.pickupPerson === 'third_party' ? `
-                  <div class="p-3 rounded-xl border border-amber-500/40 bg-[var(--card)] space-y-2 text-xs">
-                    <div class="font-semibold">Симуляция ИБ-риска (раздел 6 БТ): конверт у третьего лица</div>
-                    <div class="text-[var(--muted-foreground)]">
-                      Проверьте, почему выдача без проверки личности в ПВЗ безопасна для банка и клиента:
-                    </div>
-                    <div class="flex flex-wrap gap-2">
-                      <button onclick="testSecurityAttack('pos')" class="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[var(--error)] font-medium cursor-pointer hover:opacity-90">
-                        Попробовать оплатить в терминале
-                      </button>
-                      <button onclick="testSecurityAttack('activate')" class="px-3 py-1.5 rounded-lg border border-rose-500/40 bg-rose-500/10 text-[var(--error)] font-medium cursor-pointer hover:opacity-90">
-                        Попробовать активировать без ДБО клиента
-                      </button>
-                    </div>
-                    ${state.securityTestResult ? `
-                      <div class="p-2.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 space-y-0.5 animate-fade">
-                        <div class="font-semibold text-[var(--success)]">🛡 ${escapeHtml(state.securityTestResult.title)}</div>
-                        <div class="text-[var(--foreground)] leading-snug">${escapeHtml(state.securityTestResult.text)}</div>
-                      </div>
-                    ` : ''}
+                <div class="space-y-2 pt-2 border-t border-[var(--border)] text-xs">
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center text-xs">✓</span>
+                    <span class="font-medium">Заявка принята (счет ${CLIENT.accountShort})</span>
                   </div>
-                ` : ''}
-
-                ${!state.envelopeOpened ? `
-                  <button onclick="openEnvelope()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
-                    Вскрыть конверт и достать карту →
-                  </button>
-                ` : `
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 animate-fade">
-                    <div class="bank-card-unlinked rounded-xl p-3 space-y-2">
-                      <div class="flex justify-between text-xs opacity-80">
-                        <span>Карта (НЕ АКТИВНА)</span>
-                        <span>МИР</span>
-                      </div>
-                      <div class="font-mono text-sm font-semibold tracking-wider">${PHYSICAL_CARD.pan}</div>
-                      <div class="flex justify-between text-xs opacity-80">
-                        <span>Действует до ${PHYSICAL_CARD.expiry}</span>
-                        <span class="font-mono">UNBOUND</span>
-                      </div>
-                    </div>
-
-                    <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] flex flex-col justify-between space-y-2">
-                      <div class="text-xs font-semibold">ПИН-конверт (защитный слой)</div>
-                      ${state.pinRevealed ? `
-                        <div class="px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] font-mono text-base font-bold tracking-[0.35em] text-center">
-                          ${PHYSICAL_CARD.pin}
-                        </div>
-                      ` : `
-                        <button onclick="revealPin()" class="px-3 py-2 rounded-lg pin-scratch border border-[var(--border)] text-xs font-semibold cursor-pointer hover:opacity-90">
-                          Стереть защитный слой (PIN)
-                        </button>
-                      `}
-                      <div class="text-xs text-[var(--muted-foreground)]">Понадобится на Этапе 4 в ДБО</div>
-                    </div>
+                  <div class="flex items-center gap-2.5">
+                    <span class="w-5 h-5 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center text-xs">2</span>
+                    <span class="font-medium">Выпуск и доставка в ПВЗ (${pvz.eta})</span>
                   </div>
-
-                  <div class="pt-2">
-                    <button onclick="goToStage4()" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-emerald-600 text-white cursor-pointer hover:opacity-90 transition">
-                      Перейти к активации в Мобильном ДБО (Этап 4) →
-                    </button>
+                  <div class="flex items-center gap-2.5 opacity-55">
+                    <span class="w-5 h-5 rounded-full border border-[var(--border)] flex items-center justify-center text-xs">3</span>
+                    <span>Получение по штрих-коду и активация</span>
                   </div>
-                `}
+                </div>
               </div>
+            `}
+
+            <div class="p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] space-y-1 text-xs">
+              <div class="text-[var(--muted-foreground)]">Пункт выдачи Яндекс.Доставки</div>
+              <div class="font-semibold">${pvz.title}</div>
+              <div class="text-[var(--muted-foreground)]">${pvz.code} • ${pvz.hours}</div>
+            </div>
+
+            <div class="text-center pt-1">
+              <button onclick="openSheet('cancel')" class="text-xs font-medium text-[var(--error)] hover:underline cursor-pointer">
+                Отменить заявку
+              </button>
+            </div>
+          </div>
+
+          <div class="p-4 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
+            ${inPvz ? `
+              <button onclick="startActivation()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
+                Я забрал(а) конверт — Активировать
+              </button>
+            ` : `
+              <button onclick="simulateDeliveryToPvz()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--content)] border border-[var(--primary)] text-[var(--primary)] cursor-pointer hover:opacity-90 transition">
+                Далее: конверт доставлен в ПВЗ →
+              </button>
             `}
           </div>
         </div>
       `;
     }
 
-    function renderInspector() {
-      const verifiedCount = Object.values(state.acVerified).filter(Boolean).length;
-      const tabs = [
-        { id: 'systems', label: 'Контуры систем' },
-        { id: 'ac', label: `Критерии AC (${verifiedCount}/10)` },
-        { id: 'logs', label: `Лог API (${state.logs.length})` }
-      ];
-
-      let body = '';
-      if (state.inspectorTab === 'systems') body = renderSystemsState();
-      else if (state.inspectorTab === 'ac') body = renderAcChecklist();
-      else body = renderApiLogs();
-
+    function renderActivateCardScreen() {
       return `
-        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl overflow-hidden flex flex-col">
-          <div class="flex border-b border-[var(--border)] bg-[var(--content)] p-1.5 gap-1">
-            ${tabs.map(t => `
-              <button onclick="setInspectorTab('${t.id}')" class="flex-1 py-1.5 px-2 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                state.inspectorTab === t.id
-                  ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm border border-[var(--border)]'
-                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-              }">
-                ${t.label}
+        <div class="flex-1 flex flex-col overflow-hidden anim-slide">
+          <div class="px-4 py-3 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+            <div class="flex items-center gap-3">
+              <button onclick="go('tracking')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+              <div class="text-sm font-semibold">Активация карты</div>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)]">Шаг 1 из 3</span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+            <div class="space-y-1">
+              <div class="text-base font-bold">Введите данные из конверта</div>
+              <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Вскройте конверт, полученный в ПВЗ, и укажите номер карты и PIN-код.
+              </div>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">Номер карты</label>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="19"
+                  value="${esc(state.inputPan)}"
+                  oninput="state.inputPan = formatPan(this.value); this.value = state.inputPan;"
+                  placeholder="0000 0000 0000 0000"
+                  class="w-full px-3.5 py-3 rounded-2xl border border-[var(--border)] bg-[var(--content)] text-base font-mono tracking-wider focus:outline-none focus:border-[var(--primary)]"
+                />
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-[var(--muted-foreground)] mb-1.5">PIN-код из конверта</label>
+                <div class="relative">
+                  <input
+                    type="${state.showPin ? 'text' : 'password'}"
+                    inputmode="numeric"
+                    maxlength="4"
+                    value="${esc(state.inputPin)}"
+                    oninput="state.inputPin = this.value.replace(/\\D/g,'').slice(0,4); this.value = state.inputPin;"
+                    placeholder="••••"
+                    class="w-full px-3.5 py-3 rounded-2xl border border-[var(--border)] bg-[var(--content)] text-base font-mono tracking-[0.4em] focus:outline-none focus:border-[var(--primary)]"
+                  />
+                  <button onclick="state.showPin=!state.showPin; render();" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-[var(--muted-foreground)] cursor-pointer px-1">
+                    ${state.showPin ? 'Скрыть' : 'Показать'}
+                  </button>
+                </div>
+              </div>
+
+              ${state.inputError ? `
+                <div class="p-3 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-[var(--error)]">
+                  ${esc(state.inputError)}
+                </div>
+              ` : ''}
+            </div>
+
+            <button onclick="openSheet('envelope_hint')" class="w-full p-3 rounded-2xl border border-dashed border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] text-left flex items-center justify-between gap-2 cursor-pointer transition">
+              <div class="flex items-center gap-2.5">
+                <span class="text-lg">✉️</span>
+                <div>
+                  <div class="text-xs font-semibold">Посмотреть карту в конверте</div>
+                  <div class="text-xs text-[var(--muted-foreground)]">Подставить номер и PIN для теста</div>
+                </div>
+              </div>
+              <span class="text-xs text-[var(--primary)] font-semibold">Открыть</span>
+            </button>
+          </div>
+
+          <div class="p-4 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
+            <button onclick="submitCardCheck()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
+              Продолжить
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActivateDocScreen() {
+      return `
+        <div class="flex-1 flex flex-col overflow-hidden anim-slide">
+          <div class="px-4 py-3 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+            <div class="flex items-center gap-3">
+              <button onclick="go('activate_card')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+              <div class="text-sm font-semibold">Подтверждение</div>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)]">Шаг 2 из 3</span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+            <div class="space-y-1">
+              <div class="text-base font-bold">Подпишите заявление</div>
+              <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Карта проверена. Ознакомьтесь с заявлением и подпишите его SMS-кодом для привязки к счету и активации.
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-2xl bg-[var(--content)] border border-[var(--border)] space-y-2 text-xs">
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Карта</span>
+                <span class="font-mono font-semibold">МИР •••• ${CARD.last4}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Счет договора</span>
+                <span class="font-mono font-semibold">${CLIENT.accountShort}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[var(--muted-foreground)]">Обслуживание</span>
+                <span class="font-semibold text-[var(--success)]">0 ₽ / мес</span>
+              </div>
+            </div>
+
+            <button onclick="openSheet('declaration')" class="w-full p-3.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] transition text-left flex items-center justify-between gap-3 cursor-pointer">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-[var(--content)] flex items-center justify-center text-lg shrink-0">📄</div>
+                <div class="min-w-0">
+                  <div class="text-xs font-semibold leading-snug">Заявление о предоставлении и обслуживании доп. карты</div>
+                  <div class="text-xs text-[var(--primary)] mt-0.5">Читать полностью →</div>
+                </div>
+              </div>
+            </button>
+
+            <label class="flex items-start gap-2.5 p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] cursor-pointer select-none">
+              <input type="checkbox" ${state.agreed ? 'checked' : ''} onchange="state.agreed = this.checked; render();" class="mt-0.5 accent-[var(--primary)] w-4 h-4 shrink-0" />
+              <span class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Подтверждаю ознакомление с Заявлением, распространение условий Договора № ${CLIENT.contractNumber} на дополнительную карту, проведение расчетов через счет ${CLIENT.accountShort} и размещение реквизитов карты в приложении.
+              </span>
+            </label>
+          </div>
+
+          <div class="p-4 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
+            <button
+              onclick="sendSmsCode()"
+              ${state.agreed ? '' : 'disabled'}
+              class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] transition ${state.agreed ? 'cursor-pointer hover:opacity-90' : 'opacity-40 cursor-not-allowed'}"
+            >
+              Подписать SMS-кодом
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActivateSmsScreen() {
+      return `
+        <div class="flex-1 flex flex-col overflow-hidden anim-slide">
+          <div class="px-4 py-3 flex items-center justify-between border-b border-[var(--border)] shrink-0">
+            <div class="flex items-center gap-3">
+              <button onclick="go('activate_doc')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+              <div class="text-sm font-semibold">Код из SMS</div>
+            </div>
+            <span class="text-xs text-[var(--muted-foreground)]">Шаг 3 из 3</span>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-6 space-y-5">
+            <div class="space-y-1.5 text-center">
+              <div class="text-base font-bold">Введите код подтверждения</div>
+              <div class="text-xs text-[var(--muted-foreground)]">
+                Отправили 6-значный код на номер<br/>
+                <strong class="text-[var(--foreground)] font-mono">${CLIENT.phoneMasked}</strong>
+              </div>
+            </div>
+
+            <div class="space-y-2.5">
+              <input
+                type="text"
+                inputmode="numeric"
+                maxlength="6"
+                value="${esc(state.inputSms)}"
+                oninput="state.inputSms = this.value.replace(/\\D/g,'').slice(0,6); this.value = state.inputSms; if(state.inputSms.length===6) render();"
+                placeholder="• • • • • •"
+                class="w-full py-3.5 px-4 rounded-2xl border border-[var(--border)] bg-[var(--content)] text-center text-xl font-mono font-bold tracking-[0.45em] focus:outline-none focus:border-[var(--primary)]"
+              />
+
+              ${state.smsError ? `
+                <div class="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/35 text-xs text-[var(--error)] text-center">
+                  ${esc(state.smsError)}
+                </div>
+              ` : ''}
+
+              <div class="text-center">
+                <button onclick="state.inputSms='${state.smsCode}'; state.smsError=null; render();" class="text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer">
+                  Подставить код из SMS (${state.smsCode})
+                </button>
+              </div>
+            </div>
+
+            <div class="text-center text-xs text-[var(--muted-foreground)] leading-relaxed px-2">
+              Ввод кода является простой электронной подписью (ПЭП) Заявления на выпуск дополнительной карты.
+            </div>
+          </div>
+
+          <div class="p-4 border-t border-[var(--border)] bg-[var(--card)] shrink-0">
+            <button onclick="confirmSms()" class="w-full py-3 rounded-2xl text-sm font-semibold bg-emerald-600 text-white cursor-pointer hover:opacity-90 transition">
+              Подписать и активировать
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActivatingScreen() {
+      return `
+        <div class="flex-1 flex flex-col items-center justify-center px-6 text-center gap-4 anim-pop">
+          <div class="spinner"></div>
+          <div class="space-y-1">
+            <div class="text-sm font-semibold">Активируем карту…</div>
+            <div class="text-xs text-[var(--muted-foreground)]">Подписываем заявление и привязываем к счету ${CLIENT.accountShort}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSuccessScreen() {
+      return `
+        <div class="flex-1 flex flex-col justify-between px-5 py-8 text-center anim-pop">
+          <div></div>
+          <div class="space-y-5">
+            <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/15 text-[var(--success)] flex items-center justify-center text-3xl font-bold">✓</div>
+            <div class="space-y-1.5">
+              <div class="text-lg font-bold">Карта активирована!</div>
+              <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+                Дополнительная карта <strong class="font-mono text-[var(--foreground)]">•••• ${CARD.last4}</strong> привязана к счету ${CLIENT.accountShort} и готова к оплате покупок.
+              </div>
+            </div>
+
+            <div class="card-additional rounded-2xl p-4 text-left space-y-4">
+              <div class="flex justify-between items-center text-xs">
+                <span class="opacity-85">Дополнительная карта</span>
+                <span class="px-2 py-0.5 rounded bg-white/20 font-semibold">АКТИВНА</span>
+              </div>
+              <div class="font-mono text-sm tracking-wider">${CARD.pan}</div>
+              <div class="flex justify-between items-center text-xs opacity-85">
+                <span>Счет ${CLIENT.accountShort}</span>
+                <span class="font-mono">${CARD.expiry} • МИР</span>
+              </div>
+            </div>
+
+            <button onclick="openSheet('declaration')" class="text-xs font-medium text-[var(--primary)] hover:underline cursor-pointer">
+              Посмотреть подписанное заявление →
+            </button>
+          </div>
+
+          <div class="space-y-2 pt-4">
+            <button onclick="go('card_detail')" class="w-full py-3 rounded-2xl text-sm font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90 transition">
+              Перейти к карте
+            </button>
+            <button onclick="go('home')" class="w-full py-2.5 rounded-2xl text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+              На главную
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCardDetailScreen() {
+      return `
+        <div class="flex-1 flex flex-col overflow-hidden anim-slide">
+          <div class="px-4 py-3 flex items-center gap-3 border-b border-[var(--border)] shrink-0">
+            <button onclick="go('home')" class="w-8 h-8 rounded-full bg-[var(--content)] flex items-center justify-center text-sm cursor-pointer">←</button>
+            <div class="text-sm font-semibold">Доп. карта ••${CARD.last4}</div>
+          </div>
+
+          <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-4">
+            <div class="card-additional rounded-2xl p-4 space-y-5">
+              <div class="flex justify-between items-center">
+                <span class="text-xs opacity-85">Дополнительная МИР</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-400/25 text-xs font-semibold">Активна</span>
+              </div>
+              <div>
+                <div class="font-mono text-base tracking-wider font-semibold">
+                  ${state.showRequisites ? CARD.pan : '2200 7004 •••• ' + CARD.last4}
+                </div>
+                <div class="flex items-center gap-4 text-xs opacity-85 mt-1 font-mono">
+                  <span>Срок: ${CARD.expiry}</span>
+                  <span>CVV: ${state.showRequisites ? CARD.cvv : '•••'}</span>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-white/15 flex items-center justify-between">
+                <span class="text-xs opacity-80">Баланс счета ${CLIENT.accountShort}</span>
+                <span class="text-base font-bold">${formatRub(state.balance)}</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="state.showRequisites=!state.showRequisites; render();" class="p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer transition">
+                ${state.showRequisites ? '🙈 Скрыть реквизиты' : '👁 Реквизиты'}
               </button>
-            `).join('')}
-          </div>
-          <div class="p-4 space-y-3 overflow-y-auto max-h-[640px] scrollbar-thin">
-            ${body}
+              <button onclick="openSheet('declaration')" class="p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer transition">
+                📄 Заявление (ПЭП)
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Проверить оплату картой</div>
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="testPay('Surf Coffee', 450)" class="p-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer transition">
+                  ☕ Кофе • 450 ₽
+                </button>
+                <button onclick="testPay('Ozon', 2890)" class="p-2.5 rounded-2xl border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] text-xs font-medium cursor-pointer transition">
+                  🛍 Покупка • 2 890 ₽
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">Операции по счету</div>
+              <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] divide-y divide-[var(--border)]">
+                ${state.history.slice(0, 5).map(h => `
+                  <div class="px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-medium truncate">${esc(h.title)}</div>
+                      <div class="text-xs text-[var(--muted-foreground)] truncate">${esc(h.sub)}</div>
+                    </div>
+                    <div class="text-xs font-semibold font-mono shrink-0 ${h.amount > 0 ? 'text-[var(--success)]' : ''}">
+                      ${h.amount > 0 ? '+' : '−'}${formatRub(h.amount)}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
           </div>
         </div>
       `;
     }
 
-    function renderSystemsState() {
-      const kv = (label, val, tone = 'neutral') => `
-        <div class="flex items-center justify-between gap-2 py-1 border-b border-[var(--border)] last:border-b-0 text-xs">
-          <span class="text-[var(--muted-foreground)]">${label}</span>
-          <span class="font-mono font-medium text-right ${
-            tone === 'success' ? 'text-[var(--success)]' :
-            tone === 'warning' ? 'text-[var(--warning)]' :
-            tone === 'error' ? 'text-[var(--error)]' : ''
-          }">${val}</span>
-        </div>
-      `;
-
-      return `
-        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
-          <div class="flex items-center justify-between pb-1">
-            <span class="text-xs font-bold">Дебетовый конвейер (ДК)</span>
-            ${badge('Core In-Scope', 'primary')}
+    function renderSheet() {
+      if (!state.sheet) return '';
+      let inner = '';
+      if (state.sheet === 'cancel') {
+        inner = `
+          <div class="space-y-3">
+            <div class="text-base font-bold">Отменить заявку?</div>
+            <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
+              Если вы передумали, заявку ${state.orderId} на дополнительную карту можно отменить сейчас. При необходимости вы всегда сможете оформить новую.
+            </div>
+            <div class="flex gap-2 pt-2">
+              <button onclick="closeSheet()" class="flex-1 py-2.5 rounded-2xl border border-[var(--border)] bg-[var(--content)] text-xs font-semibold cursor-pointer">Оставить</button>
+              <button onclick="cancelOrder()" class="flex-1 py-2.5 rounded-2xl bg-rose-600 text-white text-xs font-semibold cursor-pointer">Отменить</button>
+            </div>
           </div>
-          ${kv('Заявка / Канал', state.requestId ? `${state.requestId} (DBO)` : '—')}
-          ${kv('Статус заявки', state.requestStatus, state.requestStatus === 'ACTIVATED' ? 'success' : state.requestStatus === 'CANCELLED' ? 'error' : 'neutral')}
-          ${kv('Счет договора', state.requestId ? CLIENT.accountShort + ' (авто)' : '—')}
-          ${kv('Привязка карты', state.cardBound ? 'ПРИВЯЗАНА (ACTIVE)' : 'НЕ ПРИВЯЗАНА (AC-4)', state.cardBound ? 'success' : 'warning')}
-          ${kv('ШК Яндекс.Доставки', 'НЕ ПОСТУПАЕТ (AC-3)', 'success')}
-          ${kv('Идентификатор проверки', state.ppanVerified ? PHYSICAL_CARD.ppan.slice(0, 14) + '… (PPAN)' : 'Ожидает PPAN (AC-7)', state.ppanVerified ? 'success' : 'neutral')}
-          ${kv('Заявление ПЭП/АСП', state.signedDeclaration ? 'Подписано • В архиве' : 'Не подписано', state.signedDeclaration ? 'success' : 'neutral')}
-          ${kv('Хранение ПВЗ / Перевыпуск', 'OUT OF SCOPE (AC-5)', 'warning')}
-        </div>
-
-        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
-          <div class="flex items-center justify-between pb-1">
-            <span class="text-xs font-bold">Центр эмиссии</span>
-            ${badge('Эмиссия', 'neutral')}
+        `;
+      } else if (state.sheet === 'envelope_hint') {
+        inner = `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="text-sm font-bold">Содержимое конверта из ПВЗ</div>
+              <button onclick="closeSheet()" class="text-xs text-[var(--muted-foreground)] cursor-pointer">✕</button>
+            </div>
+            <div class="card-pending rounded-2xl p-3.5 space-y-3">
+              <div class="flex justify-between text-xs opacity-80">
+                <span>Дополнительная карта</span>
+                <span>МИР</span>
+              </div>
+              <div class="font-mono text-sm font-semibold tracking-wider">${CARD.pan}</div>
+              <div class="text-xs opacity-75">Срок действия: ${CARD.expiry}</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-[var(--content)] border border-[var(--border)] flex items-center justify-between text-xs">
+              <span class="text-[var(--muted-foreground)]">PIN-код из конверта:</span>
+              <span class="font-mono text-base font-bold tracking-widest">${CARD.pin}</span>
+            </div>
+            <button onclick="autofillEnvelope()" class="w-full py-2.5 rounded-2xl bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold cursor-pointer">
+              Подставить данные в форму
+            </button>
           </div>
-          ${kv('Конверт', state.envelopeManufactured ? 'Сформирован' : 'Ожидает задания', state.envelopeManufactured ? 'success' : 'neutral')}
-          ${kv('ШК-1 на конверте', state.envelopeManufactured ? PHYSICAL_CARD.logisticsBarcode : '—')}
-          ${kv('Привязка при эмиссии', 'Отключена (AC-4)', 'success')}
-          ${kv('Прочие передаваемые данные', 'TBD (системный анализ)', 'warning')}
-        </div>
-
-        <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-1">
-          <div class="flex items-center justify-between pb-1">
-            <span class="text-xs font-bold">Яндекс.Доставка (ПВЗ)</span>
-            ${badge('Логистический партнер', 'neutral')}
-          </div>
-          ${kv('ПВЗ назначения', getSelectedPvz().name)}
-          ${kv('ШК-1 (логистика)', state.handedToYandex ? PHYSICAL_CARD.logisticsBarcode : '—')}
-          ${kv('ШК-2 (получение)', state.arrivedAtPvz ? PHYSICAL_CARD.pickupBarcode : '—', state.arrivedAtPvz ? 'success' : 'neutral')}
-          ${kv('Проверка личности в ПВЗ', 'Не выполняется', 'warning')}
-          ${kv('Сроки хранения / переотправка', 'Контур партнера (вне ДК)')}
-        </div>
-      `;
-    }
-
-    function renderAcChecklist() {
-      return `
-        <div class="text-xs text-[var(--muted-foreground)] pb-1">
-          Критерии приемки автоматически отмечаются при прохождении сценариев в прототипе.
-        </div>
-        <div class="space-y-2">
-          ${AC_LIST.map(ac => {
-            const ok = state.acVerified[ac.id];
-            return `
-              <div class="p-2.5 rounded-xl border transition ${
-                ok ? 'border-emerald-500/35 bg-emerald-500/10' : 'border-[var(--border)] bg-[var(--background)]'
-              }">
-                <div class="flex items-start gap-2">
-                  <div class="w-5 h-5 rounded-full text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
-                    ok ? 'bg-emerald-500 text-white' : 'bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]'
-                  }">
-                    ${ok ? '✓' : '·'}
-                  </div>
-                  <div class="min-w-0">
-                    <div class="flex items-center gap-1.5">
-                      <span class="font-mono text-xs font-bold ${ok ? 'text-[var(--success)]' : ''}">${ac.id}</span>
-                      <span class="text-xs text-[var(--muted-foreground)]">• ${ac.group}</span>
-                    </div>
-                    <div class="text-xs mt-0.5 leading-snug ${ok ? 'text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'}">${ac.text}</div>
-                  </div>
-                </div>
+        `;
+      } else if (state.sheet === 'declaration') {
+        const s = state.signedDoc;
+        inner = `
+          <div class="flex flex-col max-h-[540px]">
+            <div class="flex items-center justify-between pb-3 border-b border-[var(--border)] shrink-0">
+              <div class="text-sm font-bold">Заявление на доп. карту</div>
+              <button onclick="closeSheet()" class="px-2.5 py-1 rounded-lg bg-[var(--content)] text-xs cursor-pointer">Закрыть</button>
+            </div>
+            <div class="overflow-y-auto no-scrollbar py-3 space-y-3 text-xs leading-relaxed">
+              <div class="font-bold text-center">Заявление о предоставлении и обслуживании дополнительной расчетной дебетовой карты к Договору</div>
+              <div class="p-3 rounded-xl bg-[var(--content)] border border-[var(--border)] space-y-1">
+                <div><span class="text-[var(--muted-foreground)]">Клиент:</span> <strong>${CLIENT.fullName}</strong></div>
+                <div><span class="text-[var(--muted-foreground)]">Паспорт:</span> <span class="font-mono">${CLIENT.passportMasked}</span></div>
+                <div><span class="text-[var(--muted-foreground)]">Договор:</span> <span class="font-mono">${CLIENT.contractNumber} от ${CLIENT.contractDate}</span></div>
+                <div><span class="text-[var(--muted-foreground)]">Счет:</span> <span class="font-mono">${CLIENT.accountNumber}</span></div>
+                <div><span class="text-[var(--muted-foreground)]">Карта:</span> <span class="font-mono">МИР •••• ${CARD.last4}</span></div>
               </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
+              <p class="text-[var(--muted-foreground)]">1. Прошу предоставить и активировать дополнительную расчетную дебетовую карту к действующему Договору.</p>
+              <p class="text-[var(--muted-foreground)]">2. На дополнительную карту распространяются условия Договора и Тарифы Банка (0 ₽/мес).</p>
+              <p class="text-[var(--muted-foreground)]">3. Расчеты по операциям проводятся через банковский счет Договора ${CLIENT.accountNumber}.</p>
+              <p class="text-[var(--muted-foreground)]">4. Клиент несет ответственность за операции по дополнительной карте и соглашается на размещение реквизитов карты в Мобильном и Интернет-Банке.</p>
 
-    function renderApiLogs() {
-      return `
-        <div class="space-y-2">
-          ${state.logs.map(l => {
-            const borderTone = l.highlight === 'success'
-              ? 'border-emerald-500/35'
-              : l.highlight === 'warning'
-                ? 'border-amber-500/35'
-                : l.highlight === 'blocked'
-                  ? 'border-rose-500/40'
-                  : 'border-[var(--border)]';
-            return `
-              <div class="p-2.5 rounded-xl border ${borderTone} bg-[var(--background)] text-xs space-y-1.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="font-semibold">${escapeHtml(l.from)} → ${escapeHtml(l.to)}</span>
-                  <span class="font-mono text-[var(--muted-foreground)]">${l.time}</span>
+              ${s ? `
+                <div class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 space-y-1">
+                  <div class="font-bold text-[var(--success)]">✓ Подписано электронной подписью (ПЭП)</div>
+                  <div class="font-mono text-xs">ФИО: ${s.signer}</div>
+                  <div class="font-mono text-xs">Телефон: ${s.phone}</div>
+                  <div class="font-mono text-xs">Код: ${s.otp} • ${s.timestamp}</div>
+                  <div class="font-mono text-xs break-all text-[var(--muted-foreground)]">SHA-256: ${s.sha256}</div>
                 </div>
-                <div class="text-[var(--foreground)] leading-snug">${escapeHtml(l.action)}</div>
-                <pre class="p-2 rounded-lg bg-[var(--content)] text-[var(--code-foreground)] font-mono text-xs overflow-x-auto m-0 leading-relaxed">${escapeHtml(JSON.stringify(l.payload, null, 2))}</pre>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      `;
-    }
-
-    function renderModal() {
-      if (!state.modal) return '';
-
-      if (state.modal === 'declaration') {
-        const s = state.signedDeclaration;
-        return `
-          <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-fade">
-              <div class="px-5 py-3.5 border-b border-[var(--border)] bg-[var(--content)] flex items-center justify-between gap-3">
-                <div>
-                  <div class="text-sm font-semibold">ADDITIONAL_CARD_DECLARATION.docx</div>
-                  <div class="text-xs text-[var(--muted-foreground)]">Печатная форма Заявления (AC-8, AC-9)</div>
+              ` : `
+                <div class="p-2.5 rounded-xl bg-[var(--content)] text-center text-[var(--muted-foreground)]">
+                  Будет подписано SMS-кодом на следующем шаге
                 </div>
-                <div class="flex items-center gap-2">
-                  ${s ? badge('Подписано ПЭП/АСП', 'success') : badge('Черновик (не подписано)', 'warning')}
-                  <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs cursor-pointer hover:bg-[var(--card)]">Закрыть</button>
-                </div>
-              </div>
-
-              <div class="p-5 overflow-y-auto scrollbar-thin space-y-4 text-xs leading-relaxed">
-                <div class="text-center space-y-1 pb-3 border-b border-[var(--border)]">
-                  <div class="font-bold text-sm uppercase">Заявление о предоставлении и обслуживании дополнительной расчетной дебетовой карты (Карта) к Договору</div>
-                  <div class="text-[var(--muted-foreground)]">Формируется и подписывается в ДБО на этапе активации карты</div>
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-xl bg-[var(--content)] border border-[var(--border)]">
-                  <div><span class="text-[var(--muted-foreground)]">Клиент (ФИО):</span><br/><strong>${CLIENT.fullName}</strong></div>
-                  <div><span class="text-[var(--muted-foreground)]">Документ:</span><br/><strong class="font-mono">Паспорт ${CLIENT.passportMasked}</strong></div>
-                  <div><span class="text-[var(--muted-foreground)]">Договор №:</span><br/><strong class="font-mono">${CLIENT.contractNumber} от ${CLIENT.contractDate}</strong></div>
-                  <div><span class="text-[var(--muted-foreground)]">Банковский счет Договора:</span><br/><strong class="font-mono">${CLIENT.accountNumber}</strong></div>
-                  <div><span class="text-[var(--muted-foreground)]">Продукт:</span><br/><strong>${CLIENT.productName}</strong></div>
-                  <div><span class="text-[var(--muted-foreground)]">Идентификатор карты (PPAN):</span><br/><strong class="font-mono">${state.ppanVerified ? PHYSICAL_CARD.ppan : 'Определяется при активации'}</strong></div>
-                </div>
-
-                <div class="space-y-2">
-                  <div class="font-semibold">Обязательные условия и подтверждения Клиента:</div>
-                  <p class="text-[var(--muted-foreground)]">1. Настоящим Клиент просит Банк предоставить и активировать дополнительную расчетную дебетовую карту к действующему Договору комплексного банковского обслуживания № ${CLIENT.contractNumber}.</p>
-                  <p class="text-[var(--muted-foreground)]">2. Клиент подтверждает, что на дополнительную Карту в полном объеме распространяются условия Договора и действующие Тарифы Банка (${CLIENT.tariffName}).</p>
-                  <p class="text-[var(--muted-foreground)]">3. Все расчеты по операциям, совершенным с использованием дополнительной Карты, осуществляются через банковский счет Договора № ${CLIENT.accountNumber}.</p>
-                  <p class="text-[var(--muted-foreground)]">4. Клиент несет полную ответственность за сохранность Карты, ее реквизитов, PIN-кода и все операции, совершенные с использованием дополнительной Карты, а также соглашается с размещением реквизитов Карты в Интернет-Банке и Мобильном Банке (ДБО).</p>
-                </div>
-
-                ${s ? `
-                  <div class="p-4 rounded-xl border-2 border-emerald-500/50 bg-emerald-500/10 space-y-2">
-                    <div class="flex items-center justify-between">
-                      <span class="font-bold text-[var(--success)] uppercase tracking-wide">Штамп простой электронной подписи (ПЭП / АСП)</span>
-                      <span class="font-mono text-xs">${s.docId}</span>
-                    </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 font-mono text-xs">
-                      <div>Подписант: <strong>${s.signer}</strong></div>
-                      <div>Телефон: <strong>${s.phone}</strong></div>
-                      <div>Код подтверждения: <strong>${s.otp}</strong></div>
-                      <div>Дата и время: <strong>${s.timestamp}</strong></div>
-                    </div>
-                    <div class="pt-1 border-t border-emerald-500/25 font-mono text-xs break-all">
-                      <span class="text-[var(--muted-foreground)]">SHA-256:</span> ${s.sha256}
-                    </div>
-                    <div class="text-[var(--success)] font-medium">✓ Сохранено в архиве для разбора возможных претензий (100% NFR)</div>
-                  </div>
-                ` : `
-                  <div class="p-3.5 rounded-xl border border-dashed border-[var(--border)] bg-[var(--content)] text-center text-[var(--muted-foreground)]">
-                    Штамп ПЭП / АСП будет сформирован на Этапе 4 после проверки PPAN/PIN и ввода SMS-кода в ДБО.
-                  </div>
-                `}
-              </div>
+              `}
             </div>
           </div>
         `;
       }
 
-      if (state.modal === 'scope') {
-        return `
-          <div class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4" onclick="if(event.target===this) closeModal()">
-            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl animate-fade">
-              <div class="px-5 py-3.5 border-b border-[var(--border)] bg-[var(--content)] flex items-center justify-between gap-3">
-                <div>
-                  <div class="text-sm font-semibold">Рамки проекта, ограничения и открытые вопросы (БТ раздел 6)</div>
-                  <div class="text-xs text-[var(--muted-foreground)]">Разграничение зоны ответственности Дебетового конвейера</div>
-                </div>
-                <button onclick="closeModal()" class="px-2.5 py-1 rounded-lg border border-[var(--border)] text-xs cursor-pointer hover:bg-[var(--card)]">Закрыть</button>
-              </div>
-
-              <div class="p-5 overflow-y-auto scrollbar-thin space-y-4 text-xs leading-relaxed">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div class="p-3.5 rounded-xl border border-emerald-500/35 bg-emerald-500/10 space-y-1.5">
-                    <div class="font-bold text-[var(--success)]">✓ В рамках проекта (In Scope)</div>
-                    <ul class="list-disc pl-4 space-y-1 text-[var(--foreground)]">
-                      <li>Создание и отмена заявки на доп. карту в ДБО с автоопределением счета договора.</li>
-                      <li>Активация в ДБО: передача PPAN (из PAN) и PIN в Дебетовый конвейер.</li>
-                      <li>Подписание Заявления ПЭП/АСП (код, телефон, дата/время, ФИО, SHA-256) и сохранение в архив.</li>
-                      <li>Отложенная привязка карты к клиенту/счету строго после проверки и АСП.</li>
-                    </ul>
-                  </div>
-
-                  <div class="p-3.5 rounded-xl border border-rose-500/35 bg-rose-500/10 space-y-1.5">
-                    <div class="font-bold text-[var(--error)]">✕ За рамками проекта (Out of Scope)</div>
-                    <ul class="list-disc pl-4 space-y-1 text-[var(--foreground)]">
-                      <li><strong>Перевыпуск карт:</strong> в 2026 г. выполняется в Card Services (контур кредитных карт), вне ДК.</li>
-                      <li><strong>Логистика ПВЗ:</strong> сроки хранения и переотправка не реализуются в ДК.</li>
-                      <li><strong>Иные каналы активации:</strong> Веб-ЛК, Контакт-центр (КЦ) и офисы банка.</li>
-                      <li><strong>Заявки вне ДБО:</strong> создание и отмена заявок из других каналов исключены.</li>
-                    </ul>
-                  </div>
-                </div>
-
-                <div class="p-3.5 rounded-xl border border-amber-500/35 bg-amber-500/10 space-y-1">
-                  <div class="font-bold text-[var(--warning)]">Открытый вопрос (TBD на этап системного анализа)</div>
-                  <div class="text-[var(--foreground)]">
-                    Требуется зафиксировать полный перечень данных, формируемых/передаваемых из центра эмиссии при формировании конверта (за исключением ШК Яндекс.Доставки, который точно не передается в Дебетовый конвейер).
-                  </div>
-                </div>
-
-                <div class="p-3.5 rounded-xl border border-[var(--border)] bg-[var(--content)] space-y-1.5">
-                  <div class="font-bold">Юридические и ИБ-гарантии</div>
-                  <div class="text-[var(--muted-foreground)]">
-                    • <strong>Юридическая значимость:</strong> перенос подписания Заявления на этап активации согласован с методологами и юристами; 100% подписанных заявлений с АСП и SHA-256 сохраняются в архив.<br/>
-                    • <strong>Информационная безопасность:</strong> выдача конверта в ПВЗ любому предъявителю ШК без проверки паспорта безопасна, т.к. до активации в авторизованном ДБО клиента карта не привязана к счету и не активна.
-                  </div>
-                </div>
-              </div>
-            </div>
+      return `
+        <div class="absolute inset-0 bg-black/55 z-30 flex items-end" onclick="if(event.target===this) closeSheet()">
+          <div class="w-full bg-[var(--card)] border-t border-[var(--border)] rounded-t-3xl p-4 pb-6 anim-slide">
+            <div class="w-10 h-1 rounded-full bg-[var(--border)] mx-auto mb-3"></div>
+            ${inner}
           </div>
-        `;
-      }
-      return '';
+        </div>
+      `;
     }
 
-    function renderLeftWorkspace() {
-      if (state.stage === 2) return renderStage2Workbench();
-      if (state.stage === 3) return renderStage3Workbench();
-
-      let screen = '';
-      if (state.activeChannel !== 'DBO') {
-        screen = renderBlockedChannelScreen();
-      } else {
-        let phoneContent = '';
-        if (state.dboView === 'home') phoneContent = renderDboHome();
-        else if (state.dboView === 'order_form') phoneContent = renderDboOrderForm();
-        else if (state.dboView === 'order_created') phoneContent = renderDboOrderCreated();
-        else if (state.dboView === 'order_cancelled') phoneContent = renderDboOrderCancelled();
-        else if (state.dboView === 'activate_input') phoneContent = renderDboActivateInput();
-        else if (state.dboView === 'activate_doc') phoneContent = renderDboActivateDoc();
-        else if (state.dboView === 'activate_otp') phoneContent = renderDboActivateOtp();
-        else if (state.dboView === 'active_card') phoneContent = renderDboActiveCard();
-        screen = renderDboPhone(phoneContent);
-      }
-
+    function renderBottomTabs() {
+      if (state.screen !== 'home') return '';
       return `
-        <div>
-          ${renderChannelSwitcher()}
-          ${screen}
+        <div class="absolute bottom-0 inset-x-0 bg-[var(--card)] border-t border-[var(--border)] px-6 py-2.5 flex items-center justify-between text-xs">
+          <button onclick="go('home')" class="flex flex-col items-center gap-0.5 text-[var(--primary)] font-semibold cursor-pointer">
+            <span>🏠</span><span>Главная</span>
+          </button>
+          <button onclick="showToast('Раздел «Платежи»')" class="flex flex-col items-center gap-0.5 text-[var(--muted-foreground)] cursor-pointer">
+            <span>⇄</span><span>Платежи</span>
+          </button>
+          <button onclick="showToast('Раздел «История»')" class="flex flex-col items-center gap-0.5 text-[var(--muted-foreground)] cursor-pointer">
+            <span>🕒</span><span>История</span>
+          </button>
+          <button onclick="showToast('Раздел «Еще»')" class="flex flex-col items-center gap-0.5 text-[var(--muted-foreground)] cursor-pointer">
+            <span>☰</span><span>Еще</span>
+          </button>
         </div>
       `;
     }
 
     function render() {
-      const app = document.getElementById('app');
-      app.innerHTML = `
-        ${renderHeader()}
-        ${renderStepper()}
-        <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <section class="lg:col-span-7">
-              ${renderLeftWorkspace()}
-            </section>
-            <aside class="lg:col-span-5">
-              ${renderInspector()}
-            </aside>
+      let screenHtml = '';
+      if (state.screen === 'home') screenHtml = renderHomeScreen();
+      else if (state.screen === 'order') screenHtml = renderOrderScreen();
+      else if (state.screen === 'tracking') screenHtml = renderTrackingScreen();
+      else if (state.screen === 'activate_card') screenHtml = renderActivateCardScreen();
+      else if (state.screen === 'activate_doc') screenHtml = renderActivateDocScreen();
+      else if (state.screen === 'activate_sms') screenHtml = renderActivateSmsScreen();
+      else if (state.screen === 'activating') screenHtml = renderActivatingScreen();
+      else if (state.screen === 'success') screenHtml = renderSuccessScreen();
+      else if (state.screen === 'card_detail') screenHtml = renderCardDetailScreen();
+
+      document.getElementById('app').innerHTML = `
+        <div class="device-shell rounded-[38px] border-[6px] border-[var(--border)] bg-[var(--card)] overflow-hidden relative flex flex-col">
+          <div class="px-6 pt-3 pb-2 flex items-center justify-between text-xs font-semibold shrink-0 bg-[var(--card)] z-10">
+            <span>15:57</span>
+            <div class="w-20 h-4 rounded-full bg-[var(--background)] border border-[var(--border)]"></div>
+            <span>5G 94%</span>
           </div>
-        </main>
-        ${renderModal()}
+
+          ${state.push ? `
+            <button onclick="handlePushClick()" class="absolute top-11 inset-x-3 z-40 text-left p-3 rounded-2xl bg-[var(--card)] border border-[var(--primary)] shadow-xl anim-slide cursor-pointer">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-[var(--primary)]">${esc(state.push.app)}</span>
+                <span class="text-[var(--muted-foreground)]">сейчас</span>
+              </div>
+              <div class="text-xs font-semibold mt-0.5">${esc(state.push.title)}</div>
+              <div class="text-xs text-[var(--muted-foreground)] mt-0.5 leading-snug">${esc(state.push.body)}</div>
+            </button>
+          ` : ''}
+
+          ${state.toast ? `
+            <div class="absolute bottom-16 inset-x-6 z-40 py-2 px-3.5 rounded-xl bg-[var(--foreground)] text-[var(--background)] text-xs font-medium text-center shadow-lg anim-pop">
+              ${esc(state.toast)}
+            </div>
+          ` : ''}
+
+          ${screenHtml}
+          ${renderBottomTabs()}
+          ${renderSheet()}
+        </div>
+
+        <div class="desktop-footer flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
+          <span>Клиентский прототип ДБО</span>
+          <span>•</span>
+          <button onclick="resetAll()" class="text-[var(--primary)] font-medium hover:underline cursor-pointer">Начать заново</button>
+        </div>
       `;
     }
 
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && state.modal) closeModal();
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && state.sheet) closeSheet();
     });
 
     render();
